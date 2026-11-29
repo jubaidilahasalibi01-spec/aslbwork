@@ -21,6 +21,7 @@ button{padding:10px 18px;border-radius:12px;border:1px solid #38bdf8;background:
 <div id="done"><b>Pembayaran berhasil.</b><span id="code"></span><button id="cp" type="button">Salin kode</button><p style="margin-top:12px">Simpan kode ini sebagai bukti pembelian dan kunci akses.</p><button type="button" class="back" id="home">Kembali ke web</button></div>
 </main>
 <script>
+const API=(/\.vercel\.app$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?'':'https://aslbworks.vercel.app';
 const DB='https://aslb-189b4-default-rtdb.asia-southeast1.firebasedatabase.app';
 const $=i=>document.getElementById(i);let P={},LE='';
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').style.color=bad?'#fca5a5':'#a7f3d0'};
@@ -39,7 +40,7 @@ $('home').onclick=goHome;
 $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('code').textContent);$('cp').textContent='Tersalin'};
 (async()=>{
  const J=u=>fetch(u).then(r=>r.json()).catch(()=>null);
- const [c,pr,pj]=await Promise.all([J('/api/config'),J(DB+'/products.json'),J(DB+'/profile/projects.json')]);
+ const [c,pr,pj]=await Promise.all([J(API+''/api/config'),J(DB+'/products.json'),J(DB+'/profile/projects.json')]);
  if(!c||c.error){say('Server pembayaran belum aktif. Pastikan folder api sudah diunggah ke GitHub dan sudah di-deploy.',1);return}
  $('nm').textContent=c.name;
  if(pr&&!pr.error)Object.keys(pr).forEach(k=>{const p=pr[k];if(p&&p.active!==false&&Number(p.price)>0)P[k]={name:String(p.name),price:Number(p.price),desc:p.desc||''}});
@@ -58,10 +59,10 @@ $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('code'
  s.onload=()=>paypal.Buttons({
   onClick:(d,a)=>{if(!ok()){say('Isi nama dan email dulu.',1);return a.reject()}say('')},
   createOrder:async()=>{LE='';const k=$('s').value,b=k.indexOf('pj:')===0?{projectTitle:k.slice(3)}:{productId:k};
-   const r=await fetch('/api/paypal-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).catch(()=>null);let j={};try{j=await r.json()}catch(e){}
+   const r=await fetch(API+'/api/paypal-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).catch(()=>null);let j={};try{j=await r.json()}catch(e){}
    if(!j.id){LE=j.error||'Server pembayaran belum siap'+(r?' (HTTP '+r.status+')':'')+'. Buka /api/health untuk memeriksa.';throw new Error(LE)}return j.id},
   onApprove:async d=>{say('Memverifikasi pembayaran...');
-   const r=await fetch('/api/paypal-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderID:d.orderID,name:$('n').value.trim(),email:$('e').value.trim()})}).catch(()=>null);let j={};try{j=await r.json()}catch(e){}
+   const r=await fetch(API+'/api/paypal-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderID:d.orderID,name:$('n').value.trim(),email:$('e').value.trim()})}).catch(()=>null);let j={};try{j=await r.json()}catch(e){}
    if(j.code){$('bt').style.display='none';$('pp').style.display='none';$('done').style.display='block';$('code').textContent=j.code;say('')}else say(j.error||'Gagal. Simpan nomor pesanan: '+d.orderID,1)},
   onCancel:()=>say('Pembayaran dibatalkan. Anda bisa mencoba lagi.'),
   onError:()=>say(LE||'Pembayaran tidak dapat diproses. Coba lagi atau pilih metode lain.',1)
