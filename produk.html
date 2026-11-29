@@ -32,6 +32,6 @@ firebase.auth().onAuthStateChanged(u=>{$('lg').style.display=u?'none':'block';$(
   const t=document.createElement('div');t.textContent=p.name+' - US$ '+Number(p.price).toFixed(2)+(p.active===false?' (nonaktif)':'');d.appendChild(t);
   const e=document.createElement('button');e.textContent='Edit';e.onclick=()=>{cur=k;$('nm').value=p.name;$('pr').value=p.price;$('ds').value=p.desc||'';$('ac').checked=p.active!==false;scrollTo(0,0)};
   const x=document.createElement('button');x.textContent='Hapus';x.onclick=()=>{if(confirm('Hapus produk ini?'))R.child(k).remove()};
-  const a=document.createElement('button');a.textContent='Salin link beli';a.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText('https://aslbwork.vercel.app/beli.html?p='+k);
+  const a=document.createElement('button');a.textContent='Salin link beli';a.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText('https://asworks.web.app/beli.html?p='+k);
   d.append(e,x,a);l.appendChild(d)})},e=>err('Gagal membaca: '+(e.code||e.message)))});
 </script></body></html>
