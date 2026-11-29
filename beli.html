@@ -40,7 +40,7 @@ $('home').onclick=goHome;
 $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('code').textContent);$('cp').textContent='Tersalin'};
 (async()=>{
  const J=u=>fetch(u).then(r=>r.json()).catch(()=>null);
- const [c,pr,pj]=await Promise.all([J(API+''/api/config'),J(DB+'/products.json'),J(DB+'/profile/projects.json')]);
+ const [c,pr,pj]=await Promise.all([J(API+'/api/config'),J(DB+'/products.json'),J(DB+'/profile/projects.json')]);
  if(!c||c.error){say('Server pembayaran belum aktif. Pastikan folder api sudah diunggah ke GitHub dan sudah di-deploy.',1);return}
  $('nm').textContent=c.name;
  if(pr&&!pr.error)Object.keys(pr).forEach(k=>{const p=pr[k];if(p&&p.active!==false&&Number(p.price)>0)P[k]={name:String(p.name),price:Number(p.price),desc:p.desc||''}});
