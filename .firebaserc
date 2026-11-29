@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "aslb-189b4"
+  },
+  "targets": {
+    "aslb-189b4": {
+      "hosting": {
+        "asworks": ["asworks"]
+      }
+    }
+  }
+}
