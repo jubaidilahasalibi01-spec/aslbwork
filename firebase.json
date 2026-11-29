@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "target": "asworks",
+    "public": ".",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+  }
+}
