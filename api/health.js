@@ -1,5 +1,7 @@
 const {db,getToken,listProjects,init}=require('./_lib');
+const cors=require('./_cors');
 module.exports=async(req,res)=>{
+ if(cors(req,res))return;
  res.setHeader('Cache-Control','no-store');
  const has=n=>!!(process.env[n]&&String(process.env[n]).trim()),r={};
  r.PAYPAL_CLIENT_ID=has('PAYPAL_CLIENT_ID')?'ada':'KOSONG';
