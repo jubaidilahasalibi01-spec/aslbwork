@@ -21,8 +21,8 @@ button{padding:10px 18px;border-radius:12px;border:1px solid #38bdf8;background:
 <div id="done"><b>Pembayaran berhasil.</b><span id="code"></span><button id="cp" type="button">Salin kode</button><p style="margin-top:12px">Simpan kode ini sebagai bukti pembelian dan kunci akses.</p><button type="button" class="back" id="home">Kembali ke web</button></div>
 </main>
 <script>
-const API=(/\.vercel\.app$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?'':'https://aslbworks.vercel.app';
 const DB='https://aslb-189b4-default-rtdb.asia-southeast1.firebasedatabase.app';
+const API=(/\.vercel\.app$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?'':'https://aslbworks.vercel.app';
 const $=i=>document.getElementById(i);let P={},LE='';
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').style.color=bad?'#fca5a5':'#a7f3d0'};
 const ok=()=>$('n').value.trim().length>1&&/^\S+@\S+\.\S+$/.test($('e').value.trim());
@@ -39,17 +39,21 @@ $('bt').onclick=goHome;
 $('home').onclick=goHome;
 $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('code').textContent);$('cp').textContent='Tersalin'};
 (async()=>{
- const J=u=>fetch(u).then(r=>r.json()).catch(()=>null);
- const [c,pr,pj]=await Promise.all([J(API+'/api/config'),J(DB+'/products.json'),J(DB+'/profile/projects.json')]);
- if(!c||c.error){say('Server pembayaran belum aktif. Pastikan folder api sudah diunggah ke GitHub dan sudah di-deploy.',1);return}
+ const T=(u,ms)=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);return fetch(u,{signal:ac.signal}).then(r=>r.json()).catch(()=>null).finally(()=>clearTimeout(tm))};
+ say('Memuat produk...');
+ const [c,pl]=await Promise.all([T(API+'/api/config',15000),T(API+'/api/products',15000)]);
+ if(!c||c.error){say('Server pembayaran tidak menjawab atau diblokir ('+(API||location.origin)+'). Periksa koneksi, lalu muat ulang halaman.',1);return}
  $('nm').textContent=c.name;
- if(pr&&!pr.error)Object.keys(pr).forEach(k=>{const p=pr[k];if(p&&p.active!==false&&Number(p.price)>0)P[k]={name:String(p.name),price:Number(p.price),desc:p.desc||''}});
- const list=Array.isArray(pj)?pj:Object.values(pj||{});
- list.forEach(x=>{if(!x||!x.t)return;const u=parsePrice(x.price);if(u>0)P['pj:'+x.t]={name:String(x.t),price:u,desc:String(x.d||x.desc||'').slice(0,160)}});
+ if(pl&&Array.isArray(pl.items)){pl.items.forEach(x=>{if(x&&x.k&&Number(x.price)>0)P[x.k]={name:String(x.name),price:Number(x.price),desc:x.desc||''}})}
+ else{
+  const [pr,pj]=await Promise.all([T(DB+'/products.json',20000),T(DB+'/profile/projects.json',20000)]);
+  if(pr&&!pr.error)Object.keys(pr).forEach(k=>{const p=pr[k];if(p&&p.active!==false&&Number(p.price)>0)P[k]={name:String(p.name),price:Number(p.price),desc:p.desc||''}});
+  const list=Array.isArray(pj)?pj:Object.values(pj||{});
+  list.forEach(x=>{if(!x||!x.t)return;const u=parsePrice(x.price);if(u>0)P['pj:'+x.t]={name:String(x.t),price:u,desc:String(x.d||x.desc||'').slice(0,160)}});
+ }
  Object.keys(P).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=P[k].name;$('s').appendChild(o)});
- if(!Object.keys(P).length){
-  const nPj=list.filter(x=>x&&x.t).length,nPr=pr&&!pr.error?Object.keys(pr).length:0;
-  say(pr&&pr.error?'Data ditolak Firebase: '+pr.error:(pj===null?'Data proyek tidak terbaca. Cek internet lalu muat ulang.':(nPj?'Ada '+nPj+' proyek, tapi belum ada yang punya harga. Isi kolom harga di editor Proyek (admin), lalu simpan.':'Belum ada proyek atau produk yang dijual. Produk terbaca: '+nPr+'.')),1);return}
+ if(!Object.keys(P).length){say('Belum ada proyek atau produk yang dijual, atau daftarnya tidak bisa dibaca. Isi harga di admin lalu muat ulang halaman.',1);return}
+ say('');
  const sp=new URLSearchParams(location.search),q=sp.get('p'),pjq=sp.get('pj');
  if(pjq&&P['pj:'+pjq])$('s').value='pj:'+pjq;else if(q&&P[q])$('s').value=q;
  show();
