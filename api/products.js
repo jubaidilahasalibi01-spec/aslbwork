@@ -12,4 +12,3 @@ module.exports=async(req,res)=>{
   res.status(200).json({items:items});
  }catch(e){fail(res,e,'Daftar produk tidak bisa dibaca')}
 };
-   
