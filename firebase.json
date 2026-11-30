@@ -2,7 +2,7 @@
   "hosting": {
     "target": "asworks",
     "public": ".",
-    "ignore": ["firebase.json","**/.*","**/node_modules/**","api/**","package.json","package-lock.json","vercel.json","license-login.js","LICENSE*","*.md","index_1.html"],
+    "ignore": ["firebase.json","**/.*","**/node_modules/**","api/**","package.json","package-lock.json","vercel.json","license-login.js","LICENSE*","*.md","*.txt","index_1.html"],
     "headers": [
       {"source":"/","headers":[{"key":"Cache-Control","value":"no-cache"}]},
       {"source":"**/*.html","headers":[{"key":"Cache-Control","value":"no-cache"}]}
