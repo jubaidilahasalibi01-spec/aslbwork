@@ -1,4 +1,4 @@
-const ORIGINS=['https://asworks.web.app','https://asworks.firebaseapp.com','https://aswdesk.web.app','https://aswdesk.firebaseapp.com','https://aslbwork.vercel.app','https://aslbworks.vercel.app'];
+const ORIGINS=['https://asworks.web.app','https://asworks.firebaseapp.com','https://aswdesk.web.app','https://aswdesk.firebaseapp.com','https://aslbwork.vercel.app','https://aslbworks.vercel.app','https://aslb.vercel.app','https://aslbadmin.vercel.app','https://aslb-189b4.web.app','https://aslb-189b4.firebaseapp.com'];
 module.exports=function cors(req,res){
  const o=req.headers&&req.headers.origin;
  if(o&&ORIGINS.indexOf(o)>-1){
