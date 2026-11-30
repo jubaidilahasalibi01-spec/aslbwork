@@ -4179,7 +4179,7 @@ function build(auto){
   '<path d="M0 4 C12 9 26 13 48 15" fill="none" stroke="#e9c27a" stroke-width=".4"/><path d="M210 4 C198 9 184 13 162 15" fill="none" stroke="#e9c27a" stroke-width=".4"/>'+
   '<path d="M56 9.5 H98 M112 9.5 H154" stroke="#d9ae5c" stroke-width=".35"/><path d="M105 6.2 L106.9 9.5 L105 12.8 L103.1 9.5 Z" fill="#f2c473"/></svg>';
  var fitJs='<script>(function(){var b=document.querySelector(".bd");if(!b)return;var k=1;function f(){b.style.setProperty("--k",k)}function run(){k=1;f();var n=0;while(b.scrollHeight>b.clientHeight+1&&k>.6&&n++<40){k-=.025;f()}}run();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(run);window.addEventListener("load",run)})()<\/script>';
- return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CV '+E(name)+'</title><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Allura&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><div class="pg">'+
+ return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CV '+E(name)+'</title><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Allura&display=swap" rel="stylesheet"><style>'+css+'@media print{body{-webkit-text-stroke:.16pt currentColor}}</style></head><body><div class="pg">'+
  '<div class="hd">'+hdSvg+'</div><i class="sl l"></i><i class="sl r"></i>'+
  '<div class="id"><div class="k">EXECUTIVE CURRICULUM VITAE</div><div class="nm">'+E(name)+'</div><div class="rl">'+E(role)+'</div><div class="ct"><span>'+E(d.email||'')+'</span><span>'+E(d.location||'')+'</span><span>'+E(host(url))+'</span></div></div>'+
  '<div class="orn"><i></i><b></b><i></i></div>'+
@@ -5371,7 +5371,7 @@ var css='@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adju
 '.ct{font-size:7.8pt}h2{letter-spacing:.05em;margin-bottom:1.2mm}h2:after{content:"";display:block;width:11mm;height:.35mm;margin-top:.8mm;background:linear-gradient(90deg,#c9972f,#f6dc9a)}.it,li{break-inside:avoid;page-break-inside:avoid}.tx,.it p,li{text-wrap:pretty;orphans:2;widows:2}html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}';
 var bt='<svg viewBox="0 0 210 14" preserveAspectRatio="none"><path d="M14 8 H66 M144 8 H196" stroke="#c9972f" stroke-width=".3"/><path d="M78 8 H100 M110 8 H132" stroke="#0e1d52" stroke-width=".5"/>'+star(8,8,2.4)+star(202,8,2.4)+'<path d="M0 4 C12 9 26 13 48 14 L0 14Z" fill="url(#nv)"/><path d="M210 4 C198 9 184 13 162 14 L210 14Z" fill="url(#nv2)"/><path d="M0 4 C12 9 26 13 48 14" fill="none" stroke="#c9972f" stroke-width=".4"/><path d="M210 4 C198 9 184 13 162 14" fill="none" stroke="#c9972f" stroke-width=".4"/>'+star(105,9,3.2)+'</svg>';
 var fit='<script>(function(){var b=document.querySelector(".bd");if(!b)return;function run(){var k=1,c=0;function s(){b.style.setProperty("--k",k)}s();if(b.scrollHeight>b.clientHeight+1){while((b.scrollHeight>b.clientHeight+1)&&k>.55&&c++<50){k-=.02;s()}}else{while(k<1.18&&c++<60){k+=.02;s();if(b.scrollHeight>b.clientHeight+1){k-=.04;s();break}}}}run();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(run);addEventListener("load",run)})()<\/script>';
-return'<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>CV '+E(name)+'</title><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet"><style>'+css+'</style></head><body><div class="pg"><div class="hd">'+hd+'</div><i class="sd l"></i><i class="sd r"></i>'+
+return'<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>CV '+E(name)+'</title><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet"><style>'+css+'@media print{body{-webkit-text-stroke:.16pt currentColor}}</style></head><body><div class="pg"><div class="hd">'+hd+'</div><i class="sd l"></i><i class="sd r"></i>'+
 '<div class="id"><div class="st"><svg viewBox="0 0 210 6" style="position:absolute;inset:0;width:100%;height:100%">'+star(10,3,2.4)+star(200,3,2.4)+'</svg><i class="l"></i><i class="r"></i></div><div class="nm">'+E(name)+'</div><div class="rl">'+E(role)+'</div><div class="ct">'+ct+'</div></div>'+
 '<div class="bd"><div>'+L+'</div><div>'+R+'</div></div>'+bt+fit+(auto?'<script>onload=function(){setTimeout(function(){print()},700)}<\/script>':'')+'</body></html>'}
 window.__cvFinal=n;window.__cvNew=n;window.cvDocument=n;setInterval(function(){if(window.cvDocument!==n)window.cvDocument=n},300)})();</script>
@@ -6412,5 +6412,18 @@ html body .pfVid .pfPoster.pfPoster{filter:none!important;opacity:1!important}
 })();
 </script>
 
+<style id="fixAudioSkill">
+body.cv-open #ambWrap{display:none!important}
+#f-skills{min-height:280px!important;height:280px;resize:vertical!important;line-height:1.65!important;font-size:13px!important;padding:.7rem .8rem!important;white-space:pre-wrap;overflow:auto}
+#f-learning{min-height:200px!important;resize:vertical!important;line-height:1.65!important;font-size:13px!important;padding:.7rem .8rem!important;white-space:pre-wrap}
+#displaySkillsList{align-items:stretch}
+#displaySkillsList span{white-space:normal!important;text-align:left!important;max-width:100%;line-height:1.5;word-break:break-word}
+</style>
+<script id="fixAudioSkillJs">
+(function(){function sync(m){document.body.classList.toggle('cv-open',!!m&&!m.classList.contains('hidden')&&getComputedStyle(m).display!=='none')}
+function init(){var m=document.getElementById('cvModal');if(!m){setTimeout(init,500);return}
+sync(m);try{new MutationObserver(function(){sync(m)}).observe(m,{attributes:true,attributeFilter:['class','style']})}catch(e){setInterval(function(){sync(m)},300)}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
+</script>
 </body>
 </html>
