@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="id" translate="no" class="scroll-smooth dark">
 <head>
+<script id="audioSmooth">/* suara lebih stabil di HP: beban audio dikurangi (laju sampel 24 kHz, di bawah batas filter suara 7 kHz) + buffer lebih besar */
+(function(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A||A.__aslbPb)return;
+var ua=navigator.userAgent||'',lite=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4;if(!lite)return;
+var N=function(o){o=o||{};if(o.latencyHint===undefined)o.latencyHint='playback';if(o.sampleRate===undefined)o.sampleRate=24000;try{return new A(o)}catch(e){try{delete o.sampleRate;return new A(o)}catch(e2){return new A()}}};
+N.prototype=A.prototype;N.__aslbPb=1;window.AudioContext=N;if(window.webkitAudioContext)window.webkitAudioContext=N}catch(e){}})();
+</script>
+
 <meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://translate.googleapis.com https://api.mymemory.translated.net https://open.er-api.com; frame-src 'self' https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com; media-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="google" content="notranslate"><meta http-equiv="Content-Language" content="id"><meta name="color-scheme" content="dark"><meta name="robots" content="noai, noimageai"><meta name="copyright" content="Jubaidilah Asalibi">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Portofolio Jubaidilah Asalibi - profil, keahlian, hasil proyek, dan penghargaan.">
@@ -1022,16 +1029,17 @@ select.pmI{border-color:rgba(214,232,247,.55)!important}
  var done=false;
  function close(){if(done)return;done=true;el.classList.add('out');setTimeout(function(){['introSplash','introCss','introJs'].forEach(function(k){var n=document.getElementById(k);if(n&&n.parentNode)n.parentNode.removeChild(n)})},900)}
  var t0=Date.now(),MIN=3500;
+ function skinReady(){return !!(document.getElementById('coverWrap')||document.getElementById('moonWrap'))}
  function urlOf(bg){var i=bg.indexOf('url(');if(i<0)return'';var j=bg.indexOf(')',i);return bg.slice(i+4,j).trim().replace(/^["']|["']$/g,'')}
- function settle(cb){var fired=0,go=function(){if(fired++)return;cb()};setTimeout(go,3000);var T=[];
+ function settle(cb){var fired=0,go=function(){if(fired++)return;cb()};setTimeout(go,25000);var T=[];T.push(new Promise(function(res){var n=0;(function p(){if(skinReady()||++n>240)res();else setTimeout(p,100)})()}));
   try{T.push(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve())}catch(e){}
   try{['coverWrap','moonWrap','mapMove'].forEach(function(id){var n=document.getElementById(id);if(!n)return;var u=urlOf(getComputedStyle(n).backgroundImage||'');if(!u)return;
    T.push(new Promise(function(res){var im=new Image();im.onload=im.onerror=function(){res()};im.src=u;try{im.decode&&im.decode().then(res,res)}catch(e){res()}}))})}catch(e){}
   Promise.all(T.map(function(p){return Promise.resolve(p).catch(function(){})})).then(function(){requestAnimationFrame(function(){requestAnimationFrame(go)})},go)}
  function ready(){settle(function(){setTimeout(close,Math.max(0,MIN-(Date.now()-t0)))})}
  if(document.readyState==='complete')ready();else window.addEventListener('load',ready);
- setTimeout(close,7000);
- el.addEventListener('click',close);
+ setTimeout(close,30000);
+ el.addEventListener('click',function(){if(skinReady())close()});
 })();
 </script>
 <script id="klikKacaJs">
@@ -5932,7 +5940,25 @@ window.__liveScene={layers:LAY,wind:function(){return windAt((performance.now()-
   try{AC=new C({latencyHint:'playback'})}catch(e){try{AC=new C()}catch(e2){AC=null;return null}}
   var ml=AC.createBiquadFilter();ml.type='lowpass';ml.frequency.value=7000;ml.Q.value=.5;var cp=AC.createDynamicsCompressor();cp.threshold.value=-20;cp.knee.value=20;cp.ratio.value=5;cp.attack.value=.01;cp.release.value=.3;
   MST=AC.createGain();MST.gain.value=0;MST.connect(ml);ml.connect(cp);cp.connect(AC.destination);mkNoise();mkIR();mkBus();return AC}
- function build(id){
+ var RURL={malam:'amb-malam.m4a',hujan:'amb-hujan.m4a',angin:'amb-angin.m4a'},RBUF={},RPRO={},RBAD=false;
+ function recLoad(id){if(RBUF[id])return Promise.resolve(RBUF[id]);if(RPRO[id])return RPRO[id];
+  var p=fetch(RURL[id]).then(function(r){if(!r.ok)throw new Error('x');return r.arrayBuffer()}).then(function(ab){return new Promise(function(res,rej){var q=AC.decodeAudioData(ab,res,rej);if(q&&q.catch)q.catch(rej)})}).then(function(b){RBUF[id]=b;return b});
+  RPRO[id]=p;p.catch(function(){RPRO[id]=null});return p}
+ function buildRec(id){
+  var out=AC.createGain();out.gain.value=0;out.connect(MST);var send=AC.createGain();
+  var srcs=[],tm=[],o={out:out,send:send,srcs:srcs,tm:tm},B=null,nextAt=0,X=5,n=48,CU=new Float32Array(n),CD=new Float32Array(n),i;
+  for(i=0;i<n;i++){var x=i/(n-1);CU[i]=Math.sin(x*Math.PI/2);CD[i]=Math.cos(x*Math.PI/2)}
+  function play(at,off,fin){var L=B.duration,dur=L-off,s=AC.createBufferSource(),g=AC.createGain();s.buffer=B;s.connect(g);g.connect(out);
+   if(fin){g.gain.setValueAtTime(0,at);g.gain.setValueCurveAtTime(CU,at,X);g.gain.setValueAtTime(1,at+X+.02)}else g.gain.setValueAtTime(1,at);
+   g.gain.setValueCurveAtTime(CD,at+dur-X,X);
+   s.start(at,off);s.stop(at+dur+.1);srcs.push(s);s.onended=function(){var k=srcs.indexOf(s);if(k>=0)srcs.splice(k,1)};return at+dur-X}
+  function tick(){if(cur!==o||!B)return;var now=AC.currentTime;if(!nextAt){var off=Math.random()*Math.max(0,B.duration-40);nextAt=play(now+.05,off,false)}
+   while(nextAt<now+10)nextAt=play(nextAt,0,true)}
+  recLoad(id).then(function(b){B=b;tick()}).catch(function(){RBAD=true;if(cur===o){var s=buildSynth(id);s.out.gain.setTargetAtTime(1,AC.currentTime,.9);cur=s;kill(o)}});
+  tm.push(setInterval(tick,1000));
+  return o}
+ function build(id){var rec=false;try{rec=!RBAD&&!!RURL[id]&&document.documentElement.classList.contains('pfLite')}catch(e){}return rec?buildRec(id):buildSynth(id)}
+ function buildSynth(id){
   var out=AC.createGain();out.gain.value=0;out.connect(MST);
   var srcs=[],tm=[];
   function noise(k){var s=AC.createBufferSource();s.buffer=NB[k];s.loop=true;s.start(0,Math.random()*3);srcs.push(s);return s}
@@ -6587,6 +6613,24 @@ function go(){try{cap()}catch(e){}}
 window.addEventListener('load',function(){setTimeout(go,800);setTimeout(go,4000);setTimeout(go,12000)});
 try{new MutationObserver(function(){clearTimeout(go.t);go.t=setTimeout(go,900)}).observe(document.head,{childList:true})}catch(e){}
 window.addEventListener('load',function(){try{[].forEach.call(document.images,function(i){if(!i.decoding)i.decoding='async'})}catch(e){}});
+})();
+</script>
+<style id="perfScrollCss">
+/* saat digeser / diklik di HP: animasi hias dijeda sebentar supaya geseran halus (kembali normal otomatis) */
+html.pfLite.pfScroll *,html.pfLite.pfScroll *::before,html.pfLite.pfScroll *::after{animation-play-state:paused!important}
+</style>
+<script id="perfScroll">
+(function(){
+var de=document.documentElement,on=false,t=0,lastTs=-1,seq=1,map=new Map(),raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window);
+function hold(ms){if(!de.classList.contains('pfLite'))return;if(!on){on=true;de.classList.add('pfScroll')}clearTimeout(t);t=setTimeout(function(){on=false;de.classList.remove('pfScroll')},ms)}
+window.addEventListener('scroll',function(){hold(160)},{passive:true,capture:true});
+window.addEventListener('touchmove',function(){hold(160)},{passive:true});
+window.addEventListener('wheel',function(){hold(160)},{passive:true});
+window.addEventListener('click',function(){hold(700)},{passive:true,capture:true});
+window.requestAnimationFrame=function(cb){var id=seq++,rec={c:false,r:0};map.set(id,rec);
+ var w=function(ts){if(rec.c)return;if(on&&ts!==lastTs&&ts-lastTs<30){rec.r=raf(w);return}lastTs=ts;map.delete(id);cb(ts)};
+ rec.r=raf(w);return id};
+window.cancelAnimationFrame=function(id){var r=map.get(id);if(r){r.c=true;caf(r.r);map.delete(id)}else caf(id)};
 })();
 </script>
 </body>
