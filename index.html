@@ -1022,7 +1022,13 @@ select.pmI{border-color:rgba(214,232,247,.55)!important}
  var done=false;
  function close(){if(done)return;done=true;el.classList.add('out');setTimeout(function(){['introSplash','introCss','introJs'].forEach(function(k){var n=document.getElementById(k);if(n&&n.parentNode)n.parentNode.removeChild(n)})},900)}
  var t0=Date.now(),MIN=3500;
- function ready(){setTimeout(close,Math.max(0,MIN-(Date.now()-t0)))}
+ function urlOf(bg){var i=bg.indexOf('url(');if(i<0)return'';var j=bg.indexOf(')',i);return bg.slice(i+4,j).trim().replace(/^["']|["']$/g,'')}
+ function settle(cb){var fired=0,go=function(){if(fired++)return;cb()};setTimeout(go,3000);var T=[];
+  try{T.push(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve())}catch(e){}
+  try{['coverWrap','moonWrap','mapMove'].forEach(function(id){var n=document.getElementById(id);if(!n)return;var u=urlOf(getComputedStyle(n).backgroundImage||'');if(!u)return;
+   T.push(new Promise(function(res){var im=new Image();im.onload=im.onerror=function(){res()};im.src=u;try{im.decode&&im.decode().then(res,res)}catch(e){res()}}))})}catch(e){}
+  Promise.all(T.map(function(p){return Promise.resolve(p).catch(function(){})})).then(function(){requestAnimationFrame(function(){requestAnimationFrame(go)})},go)}
+ function ready(){settle(function(){setTimeout(close,Math.max(0,MIN-(Date.now()-t0)))})}
  if(document.readyState==='complete')ready();else window.addEventListener('load',ready);
  setTimeout(close,7000);
  el.addEventListener('click',close);
@@ -6556,6 +6562,7 @@ install();setInterval(install,400);
 /* ===== PERFORMA: animasi berhenti saat tab tidak aktif; efek berat dikurangi di HP / perangkat ringan. Isi & data tidak diubah. ===== */
 html.pfHid *,html.pfHid *::before,html.pfHid *::after{animation-play-state:paused!important}
 html.pfLite body::after{animation:none!important}
+html.pfLite body #mapMove{animation:none!important}
 html.pfLite *{scroll-behavior:auto}
 </style>
 <script id="perfLite">
