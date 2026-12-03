@@ -1,11 +1,21 @@
 <!DOCTYPE html>
 <html lang="id" translate="no" class="scroll-smooth dark">
 <head>
+<link id="preHints" rel="preconnect" href="https://cdn.tailwindcss.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com">
+<link rel="preconnect" href="https://aslb-189b4-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
 <script id="audioSmooth">/* suara lebih stabil di HP: beban audio dikurangi (laju sampel 24 kHz, di bawah batas filter suara 7 kHz) + buffer lebih besar */
 (function(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A||A.__aslbPb)return;
 var ua=navigator.userAgent||'',lite=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4;if(!lite)return;
 var N=function(o){o=o||{};if(o.latencyHint===undefined)o.latencyHint='playback';if(o.sampleRate===undefined)o.sampleRate=24000;try{return new A(o)}catch(e){try{delete o.sampleRate;return new A(o)}catch(e2){return new A()}}};
 N.prototype=A.prototype;N.__aslbPb=1;window.AudioContext=N;if(window.webkitAudioContext)window.webkitAudioContext=N}catch(e){}})();
+</script>
+<script id="perfDpr">/* HP: kanvas efek digambar pada resolusi lebih ringan (maks 1.25x) supaya halaman tidak berat */
+(function(){try{var ua=navigator.userAgent||'',lite=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4;var cap=lite?1.25:1.5;
+var d=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),g=d&&d.get;
+Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:function(){var r=g?g.call(window):1;return r>cap?cap:r}})}catch(e){}})();
 </script>
 
 <meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://translate.googleapis.com https://api.mymemory.translated.net https://open.er-api.com; frame-src 'self' https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com; media-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="google" content="notranslate"><meta http-equiv="Content-Language" content="id"><meta name="color-scheme" content="dark"><meta name="robots" content="noai, noimageai"><meta name="copyright" content="Jubaidilah Asalibi">
@@ -1654,7 +1664,7 @@ function applyLang(){
  document.querySelectorAll('.langBtn').forEach(b=>b.textContent=en?'ID':'EN');
 }
 function toggleLang(){curLang=curLang==='en'?'id':'en';LS.setItem('pf_lang',curLang);render();applyLang()}
-const langMO=new MutationObserver(ms=>{if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType===1&&n.dataset&&n.dataset.fx)))return;langMO.disconnect();applyLang();langMO.observe(document.body,{childList:true,subtree:true,characterData:true})});
+let langT=0;const langMO=new MutationObserver(ms=>{if(curLang!=='en')return;if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType===1&&n.dataset&&n.dataset.fx)))return;if(langT)return;langT=setTimeout(()=>{langT=0;langMO.disconnect();applyLang();langMO.observe(document.body,{childList:true,subtree:true,characterData:true})},150)});
 
 (function(){
  return;
@@ -2485,8 +2495,9 @@ html body #uiDlg .pwE{min-height:16px;margin:0 0 12px;font-size:12.5px;color:#fc
    const n=24;
    N=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.35)*.34,vy:(Math.random()-.5)*.26,r:.9+Math.random()*1.4}));
    B=Array.from({length:16},(_,i)=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:-(.12+Math.random()*.25),r:8+Math.random()*26,h:i%3?[40,130,255]:[70,220,255],a:.09+Math.random()*.13}))}
+  let _gvT=-1e9,_gvV=true;function gwVis(){const n=performance.now();if(n-_gvT>1000){_gvT=n;_gvV=g.offsetParent!==null||getComputedStyle(g).display!=='none'}return _gvV}
   function f(){
-   if(g.offsetParent!==null||getComputedStyle(g).display!=='none'){
+   if(gwVis()){
     x.clearRect(0,0,W,H);
     for(const b of B){if(!R){b.x+=Math.sin((b.y+b.r*7)/90)*.25;b.y+=b.vy;if(b.y<-40){b.y=H+40;b.x=Math.random()*W}}
      const q=x.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);q.addColorStop(0,'rgba('+b.h+','+b.a+')');q.addColorStop(.6,'rgba('+b.h+','+(b.a*.45)+')');q.addColorStop(1,'rgba('+b.h+',0)');x.fillStyle=q;x.beginPath();x.arc(b.x,b.y,b.r,0,6.283);x.fill()}
@@ -5940,25 +5951,7 @@ window.__liveScene={layers:LAY,wind:function(){return windAt((performance.now()-
   try{AC=new C({latencyHint:'playback'})}catch(e){try{AC=new C()}catch(e2){AC=null;return null}}
   var ml=AC.createBiquadFilter();ml.type='lowpass';ml.frequency.value=7000;ml.Q.value=.5;var cp=AC.createDynamicsCompressor();cp.threshold.value=-20;cp.knee.value=20;cp.ratio.value=5;cp.attack.value=.01;cp.release.value=.3;
   MST=AC.createGain();MST.gain.value=0;MST.connect(ml);ml.connect(cp);cp.connect(AC.destination);mkNoise();mkIR();mkBus();return AC}
- var RURL={malam:'amb-malam.m4a',hujan:'amb-hujan.m4a',angin:'amb-angin.m4a'},RBUF={},RPRO={},RBAD=false;
- function recLoad(id){if(RBUF[id])return Promise.resolve(RBUF[id]);if(RPRO[id])return RPRO[id];
-  var p=fetch(RURL[id]).then(function(r){if(!r.ok)throw new Error('x');return r.arrayBuffer()}).then(function(ab){return new Promise(function(res,rej){var q=AC.decodeAudioData(ab,res,rej);if(q&&q.catch)q.catch(rej)})}).then(function(b){RBUF[id]=b;return b});
-  RPRO[id]=p;p.catch(function(){RPRO[id]=null});return p}
- function buildRec(id){
-  var out=AC.createGain();out.gain.value=0;out.connect(MST);var send=AC.createGain();
-  var srcs=[],tm=[],o={out:out,send:send,srcs:srcs,tm:tm},B=null,nextAt=0,X=5,n=48,CU=new Float32Array(n),CD=new Float32Array(n),i;
-  for(i=0;i<n;i++){var x=i/(n-1);CU[i]=Math.sin(x*Math.PI/2);CD[i]=Math.cos(x*Math.PI/2)}
-  function play(at,off,fin){var L=B.duration,dur=L-off,s=AC.createBufferSource(),g=AC.createGain();s.buffer=B;s.connect(g);g.connect(out);
-   if(fin){g.gain.setValueAtTime(0,at);g.gain.setValueCurveAtTime(CU,at,X);g.gain.setValueAtTime(1,at+X+.02)}else g.gain.setValueAtTime(1,at);
-   g.gain.setValueCurveAtTime(CD,at+dur-X,X);
-   s.start(at,off);s.stop(at+dur+.1);srcs.push(s);s.onended=function(){var k=srcs.indexOf(s);if(k>=0)srcs.splice(k,1)};return at+dur-X}
-  function tick(){if(cur!==o||!B)return;var now=AC.currentTime;if(!nextAt){var off=Math.random()*Math.max(0,B.duration-40);nextAt=play(now+.05,off,false)}
-   while(nextAt<now+10)nextAt=play(nextAt,0,true)}
-  recLoad(id).then(function(b){B=b;tick()}).catch(function(){RBAD=true;if(cur===o){var s=buildSynth(id);s.out.gain.setTargetAtTime(1,AC.currentTime,.9);cur=s;kill(o)}});
-  tm.push(setInterval(tick,1000));
-  return o}
- function build(id){var rec=false;try{rec=!RBAD&&!!RURL[id]&&document.documentElement.classList.contains('pfLite')}catch(e){}return rec?buildRec(id):buildSynth(id)}
- function buildSynth(id){
+ function build(id){
   var out=AC.createGain();out.gain.value=0;out.connect(MST);
   var srcs=[],tm=[];
   function noise(k){var s=AC.createBufferSource();s.buffer=NB[k];s.loop=true;s.start(0,Math.random()*3);srcs.push(s);return s}
@@ -6628,10 +6621,16 @@ window.addEventListener('touchmove',function(){hold(160)},{passive:true});
 window.addEventListener('wheel',function(){hold(160)},{passive:true});
 window.addEventListener('click',function(){hold(700)},{passive:true,capture:true});
 window.requestAnimationFrame=function(cb){var id=seq++,rec={c:false,r:0};map.set(id,rec);
- var w=function(ts){if(rec.c)return;if(on&&ts!==lastTs&&ts-lastTs<30){rec.r=raf(w);return}lastTs=ts;map.delete(id);cb(ts)};
+ var w=function(ts){if(rec.c)return;if((on||de.classList.contains('pfLite'))&&ts!==lastTs&&ts-lastTs<30){rec.r=raf(w);return}lastTs=ts;map.delete(id);cb(ts)};
  rec.r=raf(w);return id};
 window.cancelAnimationFrame=function(id){var r=map.get(id);if(r){r.c=true;caf(r.r);map.delete(id)}else caf(id)};
 })();
 </script>
+<style id="vidPauseBg">
+/* saat video diputar: animasi latar dijeda supaya video lebih lancar (kembali normal saat video ditutup) */
+html.vidOpen :not(#tourOv):not(#tourOv *):not(#cnOv):not(#cnOv *),
+html.vidOpen :not(#tourOv):not(#tourOv *):not(#cnOv):not(#cnOv *)::before,
+html.vidOpen :not(#tourOv):not(#tourOv *):not(#cnOv):not(#cnOv *)::after{animation-play-state:paused!important}
+</style>
 </body>
 </html>
