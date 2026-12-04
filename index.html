@@ -13,7 +13,7 @@ var N=function(o){o=o||{};if(o.latencyHint===undefined)o.latencyHint='playback';
 N.prototype=A.prototype;N.__aslbPb=1;window.AudioContext=N;if(window.webkitAudioContext)window.webkitAudioContext=N}catch(e){}})();
 </script>
 
-<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://aslbworks.vercel.app https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://translate.googleapis.com https://api.mymemory.translated.net https://open.er-api.com; frame-src 'self' https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com; media-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="google" content="notranslate"><meta http-equiv="Content-Language" content="id"><meta name="color-scheme" content="dark"><meta name="robots" content="noai, noimageai"><meta name="copyright" content="Jubaidilah Asalibi">
+<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://aslbwork.vercel.app https://aslbworks.vercel.app https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://translate.googleapis.com https://api.mymemory.translated.net https://open.er-api.com; frame-src 'self' https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com; media-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="google" content="notranslate"><meta http-equiv="Content-Language" content="id"><meta name="color-scheme" content="dark"><meta name="robots" content="noai, noimageai"><meta name="copyright" content="Jubaidilah Asalibi">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Portofolio Jubaidilah Asalibi - profil, keahlian, hasil proyek, dan penghargaan.">
 <meta name="theme-color" content="#0B0F17">
@@ -6519,7 +6519,7 @@ function open(){
  pb.type=mb.type=xb.type='button';pb.setAttribute('aria-label','Putar / jeda');mb.setAttribute('aria-label','Suara');xb.setAttribute('aria-label','Tutup');
  pb.innerHTML=I.pause;mb.innerHTML=I.vol;xb.innerHTML=I.x;
  sl.type='range';sl.min=0;sl.max=1000;sl.value=0;sl.step=1;sl.setAttribute('aria-label','Geser posisi video');tm.textContent='0:00 / 1:04';
- slw.append(tm,sl);bar.append(pb,slw,mb,xb);card.append(st,bar);ov.append(card);
+ slw.append(tm,sl);var lg=el('button','hvLg');lg.type='button';lg.setAttribute('aria-label','Language');function lgU(){var e=(window.pfLang&&pfLang.get()==='en');lg.innerHTML='<b class="'+(e?'':'on')+'">IN</b><i>|</i><b class="'+(e?'on':'')+'">EN</b>'}lgU();lg.addEventListener('click',function(ev){ev.stopPropagation();pfLang.toggle()});window.addEventListener('pflang',lgU);bar.append(pb,mb,slw,lg,xb);card.append(st,bar);ov.append(card);
  document.body.appendChild(ov);document.body.style.overflow='hidden';
  var C={ov:ov,v:v,bo:bo,closing:false};cur=C;
  var drag=false,ended=false,intro=true,gs=null,ac=null,raf=0,t0=performance.now(),INTRO=4.6,sndTry=0,oc=document.createElement('canvas');oc.width=1280;oc.height=720;sl.disabled=true;
@@ -6578,6 +6578,21 @@ function install(){if(window.openTour&&window.openTour.__hv)return;orig=(window.
 install();setInterval(install,400);
 })();
 </script>
+<style id="vidBarTidy">
+#tourOv .hvBar{justify-content:flex-start!important;gap:10px}
+#tourOv .hvLg{flex:none;margin-left:auto;height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:rgba(255,255,255,.6);font:600 12px/1 inherit;font-family:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#tourOv .hvLg b{font-weight:700}#tourOv .hvLg b.on{color:#f6cf88}#tourOv .hvLg i{opacity:.4;font-style:normal}
+@media(min-width:561px){#tourOv .hvSlw{order:0}}
+</style>
+<style id="pfTopicCss">
+#gTopics{margin:6px 12px 2px}#gTopL{display:block;margin:0 4px 6px;font-size:11px;color:rgba(255,255,255,.72)}
+#gTopRow{display:flex;flex-wrap:wrap;gap:6px}
+#gTopRow button{padding:8px 12px;border-radius:16px;border:1.2px solid rgba(160,205,250,.5);background:rgba(255,255,255,.07);color:#fff;font:600 12px/1.25 inherit;font-family:inherit;cursor:pointer;text-align:left}
+#gTopRow button.on{background:#f7b543;border-color:#f7b543;color:#060b1d}
+#contactBox.pfV #chatEmail,#contactBox.pfV #chatSubject{display:none}
+#contactBox.pfV .waId{grid-template-columns:1fr}
+#contactBox.pfV.pfN .waId{display:none!important}
+</style>
 <style id="chatGuardCss">
 #gcBox{margin:6px 12px 2px}
 #gBtn{display:block;width:100%;padding:11px 14px;border-radius:14px;border:1.4px solid rgba(160,205,250,.55);background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.04));color:#fff;font:600 13px/1.3 inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -6613,6 +6628,10 @@ function ui(){
   t.addEventListener('input',cnt);
  }
  var v=verified(),g=$('gBtn');
+ if(!$('gTopics')){var tb=$('gcBox');if(tb)tb.insertAdjacentHTML('afterend','<div id="gTopics" style="display:none"><span id="gTopL">Topik yang ingin dibahas</span><div id="gTopRow"><button type="button" data-t="Kerja sama bisnis">Kerja sama bisnis</button><button type="button" data-t="Pembuatan website / aplikasi untuk bisnis">Pembuatan website / aplikasi untuk bisnis</button><button type="button" data-t="Rekrutmen / peluang kerja">Rekrutmen / peluang kerja</button><button type="button" data-t="Lainnya">Lainnya</button></div></div>');
+  var tr=$('gTopRow');if(tr)tr.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;window.pfTopic=b.getAttribute('data-t');[].forEach.call(tr.children,function(x){x.classList.toggle('on',x===b)})})}
+ var tp=$('gTopics');if(tp)tp.style.display=(guardOn()&&v)?'block':'none';
+ var cbx=$('contactBox');if(cbx){cbx.classList.toggle('pfV',guardOn()&&v);cbx.classList.toggle('pfN',guardOn()&&v&&!!(LS.getItem('pf_visitor_name')||(cu()&&cu().displayName)))}
  if(g)g.style.display=(guardOn()&&!v)?'block':'none';
  if(em){em.readOnly=guardOn();if(guardOn()){em.placeholder='Email akun (terverifikasi)';if(v)em.value=cu().email}}
  if(v){var nm=$('chatName');if(nm&&!nm.value&&!LS.getItem('pf_visitor_name')&&cu().displayName)nm.value=String(cu().displayName).slice(0,60)}
@@ -6646,10 +6665,11 @@ window.handleFormSubmit=async function(){
     info(L.s+1>=2?'Terlalu banyak pesan berulang. Akun Anda diblokir otomatis.':'Terlalu banyak pesan. Pengiriman dibatasi 3 jam.',true);return;
    }
   }
-  var name=LS.getItem('pf_visitor_name')||(($('chatName')||{}).value||'').trim().slice(0,60);
+  var name=LS.getItem('pf_visitor_name')||String(u.displayName||'').trim().slice(0,60)||(($('chatName')||{}).value||'').trim().slice(0,60);
   if(!name){var cn=$('chatName');if(cn)cn.focus();info('Isi nama / perusahaan dulu.');return}
-  var first=!LS.getItem('pf_visitor_name'),subj=$('chatSubject')?$('chatSubject').value:'';
-  var txt=(first&&subj?'['+subj+'] ':'')+t+(first?'\n✉ '+email:'');
+  var first=!LS.getItem('pf_visitor_name'),subj=window.pfTopic||'';
+  if(!subj){info(window.pfLang&&pfLang.get()==='en'?'Please choose a topic first.':'Pilih topik pembahasan dulu.');return}
+  var txt='['+subj+'] '+t+'\n✉ '+email;
   var P=BK.T+'chats/'+uid,key=db.ref(P+'/msgs').push().key,upd={};
   upd[P+'/msgs/'+key]={from:'visitor',text:txt,ts:TS};
   if(!S.meta.child('name').exists())upd[P+'/meta/name']=name;
@@ -6730,7 +6750,7 @@ if(typeof MODE==='undefined'||MODE!=='public'||typeof BK==='undefined')return;
 var S={mode:'login',busy:false,reason:'',cool:0,tm:0,email:'',dom:false};
 var IN_APP=/FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)|WhatsApp/i.test(navigator.userAgent||'');
 var RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-var API=(/\.vercel\.app$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?'':'https://aslbworks.vercel.app';
+var API=(/\.vercel\.app$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?'':'https://aslbwork.vercel.app';
 async function api(a,data){
  var r,j={};
  try{r=await fetch(API+'/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({a:a},data||{}))})}
@@ -7023,6 +7043,27 @@ async function boot(){
  if(verified())runPending();
 }
 boot();
+})();
+</script>
+<script id="pfI18n">
+(function(){
+var D={"Masuk": "Sign in", "Daftar": "Sign up", "Masuk dulu untuk membeli proyek. Akun Anda terhubung ke email Anda sendiri.": "Sign in to buy a project. Your account is tied to your own email.", "Lanjut dengan Google": "Continue with Google", "atau dengan email": "or with email", "atau daftar dengan email": "or sign up with email", "Email": "Email", "Kata sandi": "Password", "Ulangi kata sandi": "Repeat password", "Lihat": "Show", "Sembunyi": "Hide", "Lupa kata sandi?": "Forgot password?", "Belum punya akun?": "No account yet?", "Sudah punya akun?": "Already have an account?", "Nama / Perusahaan": "Name / Company", "Minimal 8 karakter, berisi huruf dan angka.": "At least 8 characters, with letters and numbers.", "Pesan pribadi • hanya Anda & pemilik yang bisa membaca": "Private chat • only you & the owner can read", "Masuk atau daftar untuk mengirim pesan": "Sign in or sign up to send a message", "Topik yang ingin dibahas": "Topic to discuss", "Kerja sama bisnis": "Business partnership", "Pembuatan website / aplikasi untuk bisnis": "Website / app development for business", "Rekrutmen / peluang kerja": "Hiring / job opportunity", "Lainnya": "Other", "Belum ada pesan.": "No messages yet.", "Tulis pesan pertama Anda di bawah.": "Write your first message below.", "Tidak bisa terhubung ke server kode. Periksa koneksi lalu coba lagi.": "Cannot reach the code server. Check your connection and try again.", "Email atau kata sandi salah.": "Wrong email or password.", "Format email tidak valid.": "Invalid email format.", "Email ini sudah terdaftar. Silakan masuk, atau atur ulang kata sandi.": "This email is already registered. Please sign in or reset your password.", "Kode 6 digit sudah dikirim ke email Anda.": "A 6-digit code was sent to your email.", "Masukkan kode": "Enter code", "Kirim ulang": "Resend", "Lupa kata sandi": "Forgot password", "Kata sandi baru": "New password", "Ulangi kata sandi baru": "Repeat new password", "Konfirmasi kata sandi tidak sama.": "Passwords do not match.", "Kata sandi minimal 8 karakter, berisi huruf dan angka.": "Password must be at least 8 characters with letters and numbers.", "Mengirim kode…": "Sending code…", "Memeriksa kode…": "Checking code…", "Membuat akun…": "Creating account…", "Kode salah atau sudah kedaluwarsa.": "Wrong or expired code.", "Server kode sedang bermasalah. Coba lagi sebentar lagi.": "The code server has a problem. Please try again shortly.", "Berhasil masuk": "Signed in", "Masuk ke akun Anda.": "Sign in to your account.", "Isi nama atau perusahaan Anda (minimal 2 huruf).": "Enter your name or company (min. 2 letters).", "Ketik pesan": "Type a message", "Pesan": "Message", "Tutup": "Close"},PH={"Ketik pesan": "Type a message", "Email": "Email", "Nama / Perusahaan": "Name / Company", "Tuliskan pesan Anda...": "Write your message...", "Email akun (terverifikasi)": "Account email (verified)"},L='id',SK={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
+try{L=localStorage.getItem('pf_lang')==='en'?'en':'id'}catch(e){}
+function tx(n){var s=n.nodeValue;if(!s)return;if(n._t!==undefined&&s===n._t){if(L==='id'){n.nodeValue=n._o;n._t=undefined}return}
+ n._t=undefined;if(L!=='en')return;var k=s.trim(),r=D[k];
+ if(!r){var m=k.match(/^Tunggu (\d+) detik sebelum meminta kode lagi\.$/);if(m)r='Wait '+m[1]+' seconds before requesting another code.'}
+ if(r){n._o=s;var t=s.replace(k,r);n.nodeValue=t;n._t=t}}
+function ph(e){var p=e.getAttribute('placeholder');if(!p)return;var o=e.getAttribute('data-ph');
+ if(o&&PH[o]&&p===PH[o]){if(L==='id'){e.setAttribute('placeholder',o);e.removeAttribute('data-ph')}return}
+ if(L==='en'&&PH[p]){e.setAttribute('data-ph',p);e.setAttribute('placeholder',PH[p])}}
+function walk(root){if(!root)return;if(root.nodeType===3){tx(root);return}if(root.nodeType!==1||SK[root.tagName])return;
+ if(root.hasAttribute&&root.hasAttribute('placeholder'))ph(root);
+ var w=document.createTreeWalker(root,5,null),n;while(n=w.nextNode()){if(n.nodeType===3){if(!(n.parentNode&&SK[n.parentNode.tagName]))tx(n)}else if(n.hasAttribute('placeholder'))ph(n)}}
+var tm=0;function sched(){clearTimeout(tm);tm=setTimeout(function(){obs.disconnect();walk(document.body);obs.observe(document.body,cfg)},60)}
+var cfg={childList:true,subtree:true,characterData:true},obs=new MutationObserver(sched);
+window.pfLang={get:function(){return L},set:function(x){L=x==='en'?'en':'id';try{localStorage.setItem('pf_lang',L)}catch(e){}document.documentElement.setAttribute('lang',L);obs.disconnect();walk(document.body);obs.observe(document.body,cfg);window.dispatchEvent(new Event('pflang'))},toggle:function(){this.set(L==='en'?'id':'en')}};
+function init(){document.documentElement.setAttribute('lang',L);walk(document.body);obs.observe(document.body,cfg)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body>
