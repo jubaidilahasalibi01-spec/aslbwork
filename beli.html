@@ -4,6 +4,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050b1
 .c{width:min(92vw,460px);padding:28px;border-radius:24px;border:1px solid rgba(125,211,252,.4);background:rgba(10,20,40,.7)}
 h1{margin:0 0 4px;font-size:22px}p{margin:0 0 12px;color:#9fd8f0}label{display:block;font-size:13px;margin:12px 0 4px;color:#9fd8f0}
 input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(125,211,252,.4);background:#0b1730;color:#fff;font-size:15px}
+#lk{display:none;text-align:center;margin-top:8px}#lk b{display:block;font-size:16px;margin-bottom:6px}#lk button{margin-top:6px;background:#38bdf8;color:#04131f;font-weight:700}
 #pp{margin-top:18px}#msg{min-height:20px;margin-top:12px;font-size:14px}#ds{font-size:14px;margin-top:8px;color:#cfe9f7}
 #done{display:none;margin-top:18px;text-align:center}#code{display:block;margin:10px 0;padding:14px;border-radius:12px;background:rgba(56,189,248,.15);font:700 18px monospace;word-break:break-all}
 button{padding:10px 18px;border-radius:12px;border:1px solid #38bdf8;background:transparent;color:#e6f6ff;cursor:pointer}
@@ -12,10 +13,12 @@ button{padding:10px 18px;border-radius:12px;border:1px solid #38bdf8;background:
 .emb body{place-items:start center;padding:0;min-height:0}
 .emb .c{width:100%;border:0;border-radius:0;background:transparent;padding:54px 22px 28px;box-sizing:border-box}
 </style><script>try{if(window.self!==window.top||/[?&]embed=1/.test(location.search))document.documentElement.className='emb'}catch(e){document.documentElement.className='emb'}</script></head><body><main class="c">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <h1 id="nm">Beli</h1><p>Pembayaran aman lewat PayPal</p>
 <label for="s">Pilih produk atau jasa</label><select id="s"></select><div id="ds"></div>
 <label for="n">Nama lengkap</label><input id="n" maxlength="80" autocomplete="name">
 <label for="e">Email</label><input id="e" type="email" maxlength="120" autocomplete="email">
+<div id="lk"><b>Masuk atau daftar dulu</b><span>Untuk membeli, Anda harus punya akun yang sudah dikonfirmasi lewat email.</span><br><button id="lkb" type="button">Masuk / Daftar</button></div>
 <div id="pp"></div><div id="msg"></div>
 <button id="bt" type="button" class="back">Batal</button>
 <div id="done"><b>Pembayaran berhasil.</b><span id="code"></span><button id="cp" type="button">Salin kode</button><p style="margin-top:12px">Simpan kode ini sebagai bukti pembelian dan kunci akses.</p><button type="button" class="back" id="home">Kembali ke web</button></div>
@@ -36,9 +39,26 @@ $('s').onchange=show;
 const EMB=document.documentElement.className==='emb';
 const goHome=()=>{if(EMB){try{parent.postMessage({bf:'close'},location.origin)}catch(e){location.href='/'}}else location.href='/'};
 $('bt').onclick=goHome;
+const tok=async()=>{try{const u=firebase.auth().currentUser;return u?await u.getIdToken():''}catch(e){return ''}};
 $('home').onclick=goHome;
 $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('code').textContent);$('cp').textContent='Tersalin'};
+const FBC={apiKey:'AIzaSyCd3OEcXD5MCjEGfbVxwX3SagmMbFF-fc0',authDomain:'aslb-189b4.firebaseapp.com',projectId:'aslb-189b4',appId:'1:28348072066:web:eda232f21a9669eb35f49b'};
+/* gerbang: hanya akun terdaftar & terkonfirmasi yang boleh membeli */
+async function gate(){
+ const lock=t=>{['s','ds','n','e','pp'].forEach(i=>{const x=$(i);if(x){const l=x.previousElementSibling;if(x.tagName!=='DIV'&&l&&l.tagName==='LABEL')l.style.display='none';x.style.display='none'}});$('lk').style.display='block';if(t)say(t,1);
+  $('lkb').onclick=()=>{if(EMB){try{parent.postMessage({bf:'auth'},location.origin)}catch(e){location.href='/'}}else location.href='/'}};
+ try{
+  if(typeof firebase==='undefined')throw 0;
+  if(!firebase.apps.length)firebase.initializeApp(FBC);
+  const u=await new Promise((res,rej)=>{const tm=setTimeout(()=>rej(0),10000);const un=firebase.auth().onAuthStateChanged(x=>{clearTimeout(tm);un();res(x)})});
+  if(!u||u.isAnonymous||!u.email||!u.emailVerified){lock();return false}
+  if(!$('n').value&&u.displayName)$('n').value=String(u.displayName).slice(0,80);
+  $('e').value=u.email;$('e').readOnly=true;
+  return true;
+ }catch(e){lock('Tidak bisa memeriksa status masuk Anda. Muat ulang halaman.');return false}
+}
 (async()=>{
+ if(!(await gate()))return;
  const T=(u,ms)=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);return fetch(u,{signal:ac.signal}).then(r=>r.json()).catch(()=>null).finally(()=>clearTimeout(tm))};
  say('Memuat produk...');
  const [c,pl]=await Promise.all([T(API+'/api/config',15000),T(API+'/api/products',15000)]);
@@ -62,11 +82,11 @@ $('cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText($('code'
  s.src='https://www.paypal.com/sdk/js?client-id='+encodeURIComponent(c.clientId)+'&currency=USD&intent=capture';
  s.onload=()=>paypal.Buttons({
   onClick:(d,a)=>{if(!ok()){say('Isi nama dan email dulu.',1);return a.reject()}say('')},
-  createOrder:async()=>{LE='';const k=$('s').value,b=k.indexOf('pj:')===0?{projectTitle:k.slice(3)}:{productId:k};
+  createOrder:async()=>{LE='';const k=$('s').value,b=k.indexOf('pj:')===0?{projectTitle:k.slice(3)}:{productId:k};b.idToken=await tok();if(!b.idToken){LE='Sesi masuk tidak terbaca. Muat ulang halaman lalu masuk lagi.';throw new Error(LE)}
    const r=await fetch(API+'/api/paypal-create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).catch(()=>null);let j={};try{j=await r.json()}catch(e){}
    if(!j.id){LE=j.error||'Server pembayaran belum siap'+(r?' (HTTP '+r.status+')':'')+'. Buka /api/health untuk memeriksa.';throw new Error(LE)}return j.id},
   onApprove:async d=>{say('Memverifikasi pembayaran...');
-   const r=await fetch(API+'/api/paypal-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderID:d.orderID,name:$('n').value.trim(),email:$('e').value.trim()})}).catch(()=>null);let j={};try{j=await r.json()}catch(e){}
+   const r=await fetch(API+'/api/paypal-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({orderID:d.orderID,name:$('n').value.trim(),email:$('e').value.trim(),idToken:await tok()})}).catch(()=>null);let j={};try{j=await r.json()}catch(e){}
    if(j.code){$('bt').style.display='none';$('pp').style.display='none';$('done').style.display='block';$('code').textContent=j.code;say('')}else say(j.error||'Gagal. Simpan nomor pesanan: '+d.orderID,1)},
   onCancel:()=>say('Pembayaran dibatalkan. Anda bisa mencoba lagi.'),
   onError:()=>say(LE||'Pembayaran tidak dapat diproses. Coba lagi atau pilih metode lain.',1)
