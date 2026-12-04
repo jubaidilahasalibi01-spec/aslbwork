@@ -6632,5 +6632,127 @@ html.vidOpen :not(#tourOv):not(#tourOv *):not(#cnOv):not(#cnOv *),
 html.vidOpen :not(#tourOv):not(#tourOv *):not(#cnOv):not(#cnOv *)::before,
 html.vidOpen :not(#tourOv):not(#tourOv *):not(#cnOv):not(#cnOv *)::after{animation-play-state:paused!important}
 </style>
+<style id="chatGuardCss">
+#gcBox{margin:6px 12px 2px}
+#gBtn{display:block;width:100%;padding:11px 14px;border-radius:14px;border:1.4px solid rgba(160,205,250,.55);background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.04));color:#fff;font:600 13px/1.3 inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:where(html[data-skin="moon"]) #gBtn{border-color:rgba(249,207,128,.6)}
+#gBtn:active{transform:scale(.985)}
+#gcInfo{display:flex;justify-content:space-between;gap:8px;margin:5px 4px 0;font-size:11px;line-height:1.35;color:rgba(255,255,255,.72)}
+#gcInfo b{font-weight:600;color:#fff}
+#gcInfo.bad{color:#ffb4b4}
+#gcCnt.max{color:#ffb4b4}
+</style>
+<script id="chatGuard">
+(function(){
+if(typeof MODE==='undefined'||MODE!=='public'||typeof BK==='undefined')return;
+var MAXC=500,WIN=600000,LIM=5,LOCK=10800000,COOL=2000;
+var $=function(i){return document.getElementById(i)};
+var prev=window.handleFormSubmit,OFF=0,busy=false,booted=false;
+var IN_APP=/FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)|WhatsApp/i.test(navigator.userAgent||'');
+function guardOn(){return !!(BK.live&&BK.db&&BK.auth&&!BK.T)}
+function cu(){return BK.auth&&BK.auth.currentUser}
+function verified(){var u=cu();return !!(u&&!u.isAnonymous&&u.email&&u.emailVerified)}
+function hhmm(t){try{return new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function status(msg,bad){var e=$('gcMsg');if(e){e.textContent=msg||'';e.parentNode.classList.toggle('bad',!!bad)}}
+function info(msg,bad){status(msg,bad);if(msg)try{alert(msg)}catch(x){}}
+function cnt(){var t=$('chatText'),c=$('gcCnt');if(!t||!c)return;var n=t.value.length;c.textContent=n+'/'+MAXC;c.classList.toggle('max',n>=MAXC)}
+function ui(){
+ var t=$('chatText');if(!t)return;
+ t.maxLength=MAXC;
+ var em=$('chatEmail');
+ if(!$('gcBox')){
+  var wi=document.querySelector('.waIn');if(!wi)return;
+  wi.insertAdjacentHTML('beforebegin','<div id="gcBox"><button type="button" id="gBtn">Masuk dengan Google untuk mengirim pesan</button><div id="gcInfo"><span id="gcMsg"></span><span id="gcCnt">0/'+MAXC+'</span></div></div>');
+  $('gBtn').addEventListener('click',function(){googleLogin()});
+  t.addEventListener('input',cnt);
+ }
+ var v=verified(),g=$('gBtn');
+ if(g)g.style.display=(guardOn()&&!v)?'block':'none';
+ if(em){em.readOnly=guardOn();if(guardOn()){em.placeholder='Email Google (terverifikasi)';if(v)em.value=cu().email}}
+ if(v){var nm=$('chatName');if(nm&&!nm.value&&!LS.getItem('pf_visitor_name')&&cu().displayName)nm.value=String(cu().displayName).slice(0,60)}
+ cnt();
+}
+async function googleLogin(){
+ if(!guardOn())return false;
+ if(IN_APP){alert('Buka web ini lewat Chrome atau browser biasa untuk masuk dengan Google.');return false}
+ var prov=new firebase.auth.GoogleAuthProvider();try{prov.setCustomParameters({prompt:'select_account'})}catch(e){}
+ var u0=cu(),res;
+ try{
+  try{res=(u0&&u0.isAnonymous)?await u0.linkWithPopup(prov):await BK.auth.signInWithPopup(prov)}
+  catch(e){if(e&&e.code==='auth/credential-already-in-use'&&e.credential){res=await BK.auth.signInWithCredential(e.credential)}else throw e}
+ }catch(e){
+  var c=e&&e.code||'';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return false;
+  if(c==='auth/popup-blocked')alert('Izinkan pop-up untuk masuk dengan Google, lalu coba lagi.');
+  else alert('Gagal masuk dengan Google. Coba lagi.');
+  return false;
+ }
+ var u=(res&&res.user)||cu(),email=String((u&&u.email)||'').toLowerCase();
+ if(!email||!u.emailVerified){try{await BK.auth.signOut()}catch(e){}alert('Email tidak terverifikasi.');return false}
+ var old=LS.getItem('pf_gmail');
+ if(old&&old!==email){try{await BK.auth.signOut()}catch(e){}alert('Perangkat ini sudah terdaftar dengan email '+old+'. Email tidak bisa diganti.');setTimeout(function(){location.reload()},1200);return false}
+ LS.setItem('pf_gmail',email);LS.setItem('pf_visitor_email',email);
+ alert('Berhasil masuk. Memuat ulang...');setTimeout(function(){location.reload()},900);return true;
+}
+async function readState(uid){
+ var r=await Promise.all([BK.db.ref('blocked/'+uid).once('value'),BK.db.ref('lim/'+uid).once('value'),BK.db.ref(BK.T+'chats/'+uid+'/meta').once('value')]);
+ return {blocked:r[0].exists(),lim:r[1].val(),meta:r[2]};
+}
+var BLOCKMSG='Akun Anda tidak dapat mengirim pesan.';
+window.handleFormSubmit=async function(){
+ if(!guardOn())return prev&&prev.apply(this,arguments);
+ if(busy)return;
+ var hp=$('waHp');if(hp&&hp.value)return;
+ var t=$('chatText').value.trim();if(!t)return;
+ if(t.length>MAXC){info('Pesan maksimal '+MAXC+' karakter.',true);return}
+ if(!verified()){await googleLogin();return}
+ var b=$('sendBtn');busy=true;if(b)b.disabled=true;
+ try{
+  var u=cu(),uid=u.uid,email=String(u.email).toLowerCase(),db=BK.db,TS=firebase.database.ServerValue.TIMESTAMP;
+  var S=await readState(uid),L=S.lim,now=Date.now()+OFF;
+  if(S.blocked||(L&&L.s>=2)){info(BLOCKMSG,true);return}
+  if(L){
+   if(L.u>now){info('Pengiriman dibatasi sampai '+hhmm(L.u)+' karena terlalu banyak pesan.',true);return}
+   if(now-L.l<COOL){info('Tunggu sebentar sebelum mengirim lagi.');return}
+   if(now-L.w<WIN&&L.n>=LIM){
+    await db.ref('lim/'+uid).set({n:0,w:TS,s:L.s+1,u:now+LOCK,l:L.l});
+    info(L.s+1>=2?'Terlalu banyak pesan berulang. Akun Anda diblokir otomatis.':'Terlalu banyak pesan. Pengiriman dibatasi 3 jam.',true);return;
+   }
+  }
+  var name=LS.getItem('pf_visitor_name')||(($('chatName')||{}).value||'').trim().slice(0,60);
+  if(!name){var cn=$('chatName');if(cn)cn.focus();info('Isi nama / perusahaan dulu.');return}
+  var first=!LS.getItem('pf_visitor_name'),subj=$('chatSubject')?$('chatSubject').value:'';
+  var txt=(first&&subj?'['+subj+'] ':'')+t+(first?'\n✉ '+email:'');
+  var P=BK.T+'chats/'+uid,key=db.ref(P+'/msgs').push().key,upd={};
+  upd[P+'/msgs/'+key]={from:'visitor',text:txt,ts:TS};
+  if(!S.meta.child('name').exists())upd[P+'/meta/name']=name;
+  if(!S.meta.child('email').exists())upd[P+'/meta/email']=email;
+  upd['lim/'+uid]=(L&&now-L.w<WIN)?{n:L.n+1,w:L.w,s:L.s,u:L.u,l:TS}:{n:1,w:TS,s:L?L.s:0,u:L?L.u:0,l:TS};
+  await db.ref().update(upd);
+  LS.setItem('pf_visitor_name',name);LS.setItem('pf_visitor_email',email);
+  var x=$('chatText');x.value='';x.style.height='auto';cnt();
+  var wi=$('waId');if(wi)wi.classList.add('hidden');
+  info('');
+ }catch(e){
+  var m=String(e&&e.message||e);
+  info(/permission|PERMISSION/.test(m)?'Pesan tidak dapat dikirim sekarang (dibatasi atau diblokir). Coba lagi nanti.':'Gagal mengirim. Periksa koneksi lalu coba lagi.',true);
+ }finally{busy=false;if(b)b.disabled=false}
+};
+async function boot(){
+ if(booted)return;booted=true;
+ var k=0;while(!BK.uid&&k++<130)await new Promise(function(r){setTimeout(r,150)});
+ if(!guardOn()){return}
+ try{var o=await BK.db.ref('.info/serverTimeOffset').once('value');OFF=+o.val()||0}catch(e){}
+ ui();
+ if(verified()){
+  try{var S=await readState(cu().uid),L=S.lim,now=Date.now()+OFF;
+   if(S.blocked||(L&&L.s>=2))status(BLOCKMSG,true);
+   else if(L&&L.u>now)status('Pengiriman dibatasi sampai '+hhmm(L.u)+'.',true);
+  }catch(e){}
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
 </body>
 </html>
