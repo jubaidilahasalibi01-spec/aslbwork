@@ -1,10 +1,23 @@
 const {db,pp,parsePrice,findProject,body,fail}=require('./_lib');
 const cors=require('./_cors');
+
+/* hanya akun yang sudah daftar & terkonfirmasi email yang boleh membeli */
+async function who(token){
+ db();
+ const admin=require('firebase-admin');
+ if(!token||typeof token!=='string'||token.length>4000)return null;
+ try{
+  const t=await admin.auth().verifyIdToken(token);
+  if(t.email_verified!==true||!t.email||(t.firebase&&t.firebase.sign_in_provider==='anonymous'))return null;
+  return t;
+ }catch(e){return null}
+}
 module.exports=async(req,res)=>{
  if(cors(req,res))return;
  if(req.method!=='POST')return res.status(405).json({error:'Metode tidak didukung.'});
  const b=body(req);
  try{
+  if(!(await who(b.idToken)))return res.status(401).json({error:'Masuk atau daftar dulu (email harus terkonfirmasi) untuk membeli.'});
   let cid,name,price;
   if(b.projectTitle){
    const t=String(b.projectTitle).slice(0,100),x=await findProject(t);price=x?parsePrice(x.price):0;

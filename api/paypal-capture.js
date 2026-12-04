@@ -1,12 +1,27 @@
 const crypto=require('crypto');
 const {db,stamp,pp,parsePrice,findProject,body,fail}=require('./_lib');
 const cors=require('./_cors');
+
+/* hanya akun yang sudah daftar & terkonfirmasi email yang boleh membeli */
+async function who(token){
+ db();
+ const admin=require('firebase-admin');
+ if(!token||typeof token!=='string'||token.length>4000)return null;
+ try{
+  const t=await admin.auth().verifyIdToken(token);
+  if(t.email_verified!==true||!t.email||(t.firebase&&t.firebase.sign_in_provider==='anonymous'))return null;
+  return t;
+ }catch(e){return null}
+}
 module.exports=async(req,res)=>{
  if(cors(req,res))return;
  if(req.method!=='POST')return res.status(405).json({error:'Metode tidak didukung.'});
- const {orderID,name,email}=body(req);
+ const bq=body(req),{orderID,name}=bq;let email=bq.email;
  if(!/^[A-Z0-9]{10,30}$/i.test(orderID||'')||!String(name||'').trim()||!/^\S+@\S+\.\S+$/.test(email||''))return res.status(400).json({error:'Data tidak valid.'});
  try{
+  const tk=await who(bq.idToken);
+  if(!tk)return res.status(401).json({error:'Masuk atau daftar dulu (email harus terkonfirmasi) untuk membeli.'});
+  email=tk.email;
   const d=db();
   const old=(await d.ref('paypal/'+orderID).get()).val();
   if(old&&old.code)return res.json({code:old.code});
