@@ -60,9 +60,17 @@ function sa() {
   if (SA) return SA;
   let raw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
   if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT belum diisi');
-  if (raw[0] !== '{') raw = Buffer.from(raw, 'base64').toString('utf8');
-  const o = JSON.parse(raw);
-  if (!o.private_key || !o.client_email || !o.project_id) throw new Error('FIREBASE_SERVICE_ACCOUNT tidak lengkap');
+  if (raw[0] !== '{') { try { raw = Buffer.from(raw, 'base64').toString('utf8').trim(); } catch (e) {} }
+  let o = null;
+  try { o = JSON.parse(raw); } catch (e) {
+    /* JSON yang ditempel dengan baris baru asli di dalam private_key */
+    const pk = raw.match(/"private_key"\s*:\s*"([\s\S]*?)"\s*[,}]/);
+    const ce = raw.match(/"client_email"\s*:\s*"([^"]+)"/);
+    const pi = raw.match(/"project_id"\s*:\s*"([^"]+)"/);
+    if (pk && ce && pi) o = { private_key: pk[1].replace(/\r?\n/g, '\\n'), client_email: ce[1], project_id: pi[1] };
+  }
+  if (!o) throw new Error('FIREBASE_SERVICE_ACCOUNT: isi tidak bisa dibaca (harus seluruh isi file JSON)');
+  if (!o.private_key || !o.client_email || !o.project_id) throw new Error('FIREBASE_SERVICE_ACCOUNT: tidak lengkap');
   o.private_key = String(o.private_key).replace(/\\n/g, '\n');
   SA = o; return SA;
 }
@@ -173,7 +181,7 @@ function smtpSend(o) {
     const plan = [
       ['220', function () { send('EHLO vercel.app'); }],
       ['250', function () { send('AUTH PLAIN ' + Buffer.from('\0' + o.from + '\0' + o.pass).toString('base64')); }],
-      ['235', function () { send('MAIL FROM:<' + o.from + '>'); }],
+      ['235', function () { if (o.dry) { send('QUIT'); fin(); } else send('MAIL FROM:<' + o.from + '>'); }],
       ['250', function () { send('RCPT TO:<' + o.to + '>'); }],
       ['250', function () { send('DATA'); }],
       ['354', function () { sock.write(msg + '\r\n.\r\n'); }],
@@ -279,10 +287,33 @@ function checkPw(pw) {
   return pw;
 }
 
+let LAST_TEST = 0;
+async function selfTest() {
+  const out = {};
+  const run = async function (k, fn) { try { await fn(); out[k] = 'OK'; } catch (e) { out[k] = 'GAGAL: ' + String(e && e.message || e).slice(0, 220); } };
+  await run('1_service_account', async function () { sa(); });
+  await run('2_token_google', async function () { await accessToken(); });
+  await run('3_akun_firebase', async function () { await userByEmail('tes-diagnosa@example.com'); });
+  await run('4_database', async function () { await otpGet('tes-diagnosa'); });
+  await run('5_code_secret', async function () { secret(); });
+  await run('6_login_gmail', async function () {
+    const user = process.env.GMAIL_USER, pass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+    if (!user || !pass) throw new Error('GMAIL_USER / GMAIL_APP_PASSWORD belum diisi');
+    await smtpSend({ from: user, pass: pass, to: user, name: 'x', subject: 'x', text: 'x', html: 'x', dry: true });
+  });
+  return out;
+}
+
 module.exports = async function handler(req, res) {
   const originOk = cors(req, res);
   try {
     if (req.method === 'OPTIONS') { res.status(originOk ? 204 : 403).end(); return; }
+    if (req.method === 'GET' && req.query && req.query.test) {
+      if (Date.now() - LAST_TEST < 15000) { res.status(429).json({ error: 'Tunggu 15 detik lalu buka lagi.' }); return; }
+      LAST_TEST = Date.now();
+      res.status(200).json({ service: 'auth-test', hasil: await selfTest() });
+      return;
+    }
     if (req.method === 'GET') {
       res.status(200).json({ ok: true, service: 'auth', v: 3, env: {
         FIREBASE_SERVICE_ACCOUNT: !!process.env.FIREBASE_SERVICE_ACCOUNT,
@@ -357,6 +388,6 @@ module.exports = async function handler(req, res) {
   } catch (e) {
     if (e && e.http) { res.status(e.http).json(Object.assign({ error: e.message }, e.extra || {})); return; }
     console.error('auth error:', e && e.message ? e.message : e);
-    res.status(500).json({ error: 'Server kode belum siap atau sedang bermasalah. Pemilik web: cek Logs di Vercel.' });
+    res.status(500).json({ error: 'Server kode belum siap atau sedang bermasalah.', detail: String(e && e.message ? e.message : e).slice(0, 200) });
   }
 };
