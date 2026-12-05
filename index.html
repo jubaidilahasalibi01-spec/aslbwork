@@ -6750,11 +6750,12 @@ if(typeof MODE==='undefined'||MODE!=='public'||typeof BK==='undefined')return;
 var S={mode:'login',busy:false,reason:'',cool:0,tm:0,email:'',dom:false};
 var IN_APP=/FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)|WhatsApp/i.test(navigator.userAgent||'');
 var RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-var API=(/\.vercel\.app$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?'':'https://aslbwork.vercel.app';
+var API=(/\.vercel\.app$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))?'':'https://aslbworks.vercel.app';
 async function api(a,data){
- var r,j={};
- try{r=await fetch(API+'/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({a:a},data||{}))})}
- catch(e){throw{msg:'Tidak bisa terhubung ke server kode. Periksa koneksi lalu coba lagi.'}}
+ var r,j={},ac=(typeof AbortController!=='undefined')?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},20000):0;
+ try{r=await fetch(API+'/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({a:a},data||{})),signal:ac?ac.signal:undefined})}
+ catch(e){clearTimeout(tm);throw{msg:(e&&e.name==='AbortError'?'Server kode tidak merespons.':'Tidak bisa terhubung ke server kode.')+' ('+(API||location.host).replace('https://','')+') Coba lagi sebentar; jika tetap begini, hubungi pemilik web.'}}
+ clearTimeout(tm);
  try{j=await r.json()}catch(e){}
  if(!r.ok||j.error){var er={msg:j.error||'Server kode belum siap (HTTP '+r.status+').'};if(j.wait)er.wait=j.wait;throw er}
  return j;
@@ -6822,7 +6823,7 @@ function lock(on){var b=g('paBox');if(b)b.classList.toggle('busy',!!on)}
 function keep(){var e=g('paEm');if(e)S.email=String(e.value||'').trim()}
 function pwField(id,label,ac,ph){return '<label for="'+id+'">'+label+'</label><div class="paPw"><input id="'+id+'" type="password" autocomplete="'+ac+'" maxlength="100" '+(ph?'placeholder="'+ph+'"':'')+'><button type="button" data-act="eye" aria-label="Lihat kata sandi">Lihat</button></div>'}
 function emField(){return '<label for="paEm">Email</label><input id="paEm" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120" value="'+E(S.email)+'">'}
-function googleBtn(){return '<button type="button" class="paGo" data-act="google"><span class="paG">G</span>Lanjut dengan Google</button>'}
+function googleBtn(){var br=!!(navigator.brave&&navigator.brave.isBrave);return '<button type="button" class="paGo" data-act="google"><span class="paG">G</span>Lanjut dengan Google</button>'+(br?'<p class="paHint">Di Brave: jika jendela Google kosong, ketuk ikon singa lalu matikan Shields untuk situs ini.</p>':'')}
 function render(){
  ensureDom();
  var why=S.reason==='buy'?'untuk membeli proyek':S.reason==='msg'?'untuk mengirim pesan':'';
@@ -6980,10 +6981,18 @@ async function doConfirm(){
 async function doGoogle(){
  if(IN_APP){msg('Buka web ini lewat Chrome atau browser biasa untuk masuk dengan Google.','');return}
  var prov=new firebase.auth.GoogleAuthProvider();try{prov.setCustomParameters({prompt:'select_account'})}catch(e){}
- var u0=cu(),res;
+ var u0=cu(),res,late=false;
+ var raw0=(u0&&u0.isAnonymous)?u0.linkWithPopup(prov):A().signInWithPopup(prov);
+ var wp=raw0.catch(function(e){if(e&&e.code==='auth/credential-already-in-use'&&e.credential)return A().signInWithCredential(e.credential);throw e});
+ var to=new Promise(function(r){setTimeout(function(){late=true;r('TO')},40000)});
  try{
-  try{res=(u0&&u0.isAnonymous)?await u0.linkWithPopup(prov):await A().signInWithPopup(prov)}
-  catch(e){if(e&&e.code==='auth/credential-already-in-use'&&e.credential){res=await A().signInWithCredential(e.credential)}else throw e}
+  var w=await Promise.race([wp,to]);
+  if(w==='TO'){
+   wp.then(function(r){if(r&&r.user){showOv();complete(r.user)}}).catch(function(){});
+   msg('Jendela Google tidak merespons. Jika kosong/putih: di Brave ketuk ikon singa lalu matikan Shields untuk situs ini, atau buka lewat Chrome. Anda juga bisa masuk dengan email di bawah.','');
+   return;
+  }
+  res=w;
  }catch(e){
   var c=(e&&e.code)||'';
   if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'){msg('');return}
