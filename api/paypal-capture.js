@@ -2,15 +2,23 @@ const crypto=require('crypto');
 const {db,stamp,pp,parsePrice,findProject,body,fail}=require('./_lib');
 const cors=require('./_cors');
 
-/* hanya akun yang sudah daftar & terkonfirmasi email yang boleh membeli */
+/* hanya akun yang sudah daftar & terkonfirmasi email yang boleh membeli (tanpa modul tambahan) */
 async function who(token){
- db();
- const admin=require('firebase-admin');
  if(!token||typeof token!=='string'||token.length>4000)return null;
+ const https=require('https');
+ const key=process.env.FIREBASE_API_KEY||'AIzaSyCd3OEcXD5MCjEGfbVxwX3SagmMbFF-fc0';
+ const ref=process.env.AUTH_REFERER||'https://asworks.web.app/';
+ const payload=JSON.stringify({idToken:token});
  try{
-  const t=await admin.auth().verifyIdToken(token);
-  if(t.email_verified!==true||!t.email||(t.firebase&&t.firebase.sign_in_provider==='anonymous'))return null;
-  return t;
+  const r=await new Promise((ok,no)=>{
+   const q=https.request({method:'POST',hostname:'identitytoolkit.googleapis.com',path:'/v1/accounts:lookup?key='+encodeURIComponent(key),
+    headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(payload),'Referer':ref},timeout:10000},x=>{
+    let b='';x.setEncoding('utf8');x.on('data',c=>b+=c);x.on('end',()=>{let j=null;try{j=JSON.parse(b)}catch(e){}ok({s:x.statusCode,j})})});
+   q.on('timeout',()=>q.destroy(new Error('timeout')));q.on('error',no);q.write(payload);q.end();
+  });
+  const u=r.j&&r.j.users&&r.j.users[0];
+  if(r.s!==200||!u||!u.email||u.emailVerified!==true||u.disabled)return null;
+  return{email:String(u.email).toLowerCase(),uid:u.localId};
  }catch(e){return null}
 }
 module.exports=async(req,res)=>{
