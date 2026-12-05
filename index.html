@@ -6757,7 +6757,7 @@ async function api(a,data){
  catch(e){clearTimeout(tm);throw{msg:(e&&e.name==='AbortError'?'Server kode tidak merespons.':'Tidak bisa terhubung ke server kode.')+' ('+(API||location.host).replace('https://','')+') Coba lagi sebentar; jika tetap begini, hubungi pemilik web.'}}
  clearTimeout(tm);
  try{j=await r.json()}catch(e){}
- if(!r.ok||j.error){var er={msg:j.error||'Server kode belum siap (HTTP '+r.status+').'};if(j.wait)er.wait=j.wait;throw er}
+ if(!r.ok||j.error){var er={msg:(j.error||'Server kode belum siap (HTTP '+r.status+').')+(j.detail?' ['+String(j.detail).slice(0,160)+']':'')};if(j.wait)er.wait=j.wait;throw er}
  return j;
 }
 function g(i){return document.getElementById(i)}
