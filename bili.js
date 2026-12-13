@@ -13,7 +13,7 @@ if(window.__bili)return;window.__bili=1;
 if(typeof MODE!=='undefined'&&MODE!=='public')return;
 
 /* ============ PENGATURAN (yang boleh kamu ubah) ============ */
-var BILI_API='https://aslbwork.vercel.app/api/ai'; /* alamat fungsi AI di Vercel (file api/ai.js). Ganti kalau domain Vercel-mu berbeda */
+var BILI_API='https://aslbworks.vercel.app/api/ai'; /* alamat fungsi AI di Vercel (file api/ai.js). Ganti kalau domain Vercel-mu berbeda */
 var LS_KEY='bili_chat_v1',LS_QUOTA='bili_quota_until',LS_AI='bili_ai_ts',LS_DAY='bili_ai_day';
 var MAX_KEEP=80;          /* jumlah pesan yang disimpan */
 var MAX_LEN=300;          /* panjang maksimal satu pertanyaan */
