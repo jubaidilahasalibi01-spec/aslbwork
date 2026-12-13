@@ -7150,18 +7150,22 @@ html body #hamBtn::before{content:"";display:block;width:20px;height:12px;
 </style>
 <style id="earthFinal">
 #gwHey{position:relative}
-/* ===== BUMI SERAGAM: loading (blur) + sampul luar + Home + semua bagian + panel admin =====
-   Satu lapisan bumi (img-earth.webp) di belakang semuanya. Warna biru/ungu & tata letak tidak diubah. */
-#earthBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(130% 90% at 50% 0%,#0a1644 0%,#04091c 62%,#02050f 100%)}
-#earthBg i{position:absolute;left:50%;top:50%;width:max(125vw,60vh);aspect-ratio:1.7761;transform:translate(-50%,-50%);background:url(img-earth.webp) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
-#earthBg:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 45%,rgba(3,6,20,0) 0%,rgba(3,6,20,.30) 100%),linear-gradient(rgba(3,6,20,.16),rgba(3,6,20,.42))}
-/* sampul bergambar malam/bulan dimatikan; diganti bumi yang sama */
-html body #coverWrap,html body #moonWrap{display:none!important}
-html body #mapMove{visibility:hidden!important}
-html.vidOpen body #earthBg#earthBg#earthBg#earthBg#earthBg#earthBg{visibility:visible!important}
-/* loading: bumi di belakang, diburamkan halus */
+/* ===== BUMI ASLI (seperti About) di loading, sampul luar & Home =====
+   Memakai lapisan bumi asli (#mapWrap/#mapMove) + sudut biru berkilau yang sudah ada. Yang dibuang hanya penutupnya. */
+/* 1) Home & sampul luar: dasar navy tidak tembus pandang dibuang agar bumi terlihat */
+html body #home,html body section#home.vw,html body #gatewayScreen,html body div#gatewayScreen{background:transparent!important}
+/* 2) sampul malam/bulan dimatikan */
+html body #gatewayScreen::before,html body #gatewayScreen::after,html:not([data-cover]) body div#gatewayScreen:not(.hidden)::before{display:none!important;content:none!important}
+html body #coverWrap,html body #moonWrap,html body #gwBgFx{display:none!important}
+/* 3) saat sampul luar tampil, bumi asli tetap terlihat */
+html body:has(#gatewayScreen:not(.hidden)) #mapWrap#mapWrap,html body:has(#gatewayScreen:not(.hidden)) #netFx#netFx,html body:has(#gatewayScreen:not(.hidden)) #stars#stars,html body:has(#gatewayScreen:not(.hidden)) #mapFx#mapFx,html body:has(#gatewayScreen:not(.hidden)) #stFall#stFall{opacity:1!important;visibility:visible!important}
+html[data-skin="moon"] body #mapWrap#mapWrap#mapWrap{opacity:1!important;visibility:visible!important}
+/* 5) di sampul luar bumi dibuat satu petak penuh, sama seperti di About/Home */
+html body #mapMove#mapMove,html body .eSpin{--W:max(120vw,var(--T));left:0!important;width:var(--W)!important;height:calc(var(--W)/1.7761)!important;top:calc(50% - var(--W)/3.5522)!important}
+html body #mapMove#mapMove i.eT:not(:first-of-type){display:none!important}
+html body #mapMove#mapMove i.eT:first-of-type{left:0!important;width:100%!important;-webkit-mask-image:none!important;mask-image:none!important}
+/* 4) loading: bumi di belakang, diburamkan halus */
 html body #introSplash .bg{background:#050813 url(img-earth.webp) center/cover no-repeat!important;filter:blur(5px) brightness(.85);transform:scale(1.08)}
 </style>
-<div id="earthBg" aria-hidden="true"><i></i></div>
 </body>
 </html>
