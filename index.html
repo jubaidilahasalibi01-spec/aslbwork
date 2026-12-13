@@ -5020,7 +5020,7 @@ html[data-skin="moon"] #idFront .cardImg,html[data-skin="moon"] #idBack .cardImg
   cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
  /* ---------- saklar tema ---------- */
  function gateOpen(){var g=document.getElementById('gatewayScreen');return !!g&&!g.classList.contains('hidden')&&getComputedStyle(g).display!=='none'}
- function set(v){if(v===on)return;on=v;var h=document.documentElement;
+ function set(v){return;if(v===on)return;on=v;var h=document.documentElement;
   if(v){if(!W)build();h.setAttribute('data-skin','moon');tree(document.body);mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:ATTR});if(!raf){last=0;raf=requestAnimationFrame(draw)}}
   else{h.removeAttribute('data-skin');mo.disconnect();if(raf){cancelAnimationFrame(raf);raf=0}}}
  function fixCard(){var im=document.querySelector('#idFront .cardImg:not([data-nat])');if(!im)return;im.setAttribute('data-nat','1');var c=document.createElement('img');c.className='cardImgNat';c.alt='';c.draggable=false;c.src=im.src;im.parentNode.insertBefore(c,im.nextSibling)}
@@ -5132,7 +5132,7 @@ html[data-cover] .lgIco img{filter:drop-shadow(0 8px 8px rgba(86,134,255,.5))!im
   for(i=0;i<flies.length;i++){o=flies[i];o.y-=o.v/60;if(o.y<-.05){o.y=1.05;o.x=Math.random()}var px=(o.x+Math.sin(s*o.sw*6+o.p)*.02)*vw,py=o.y*vh;cx.globalAlpha=o.s*(.45+.55*Math.sin(s*1.3+o.p));cx.drawImage(o.b?spB:spG,px-o.r,py-o.r,o.r*2,o.r*2)}
   cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
  function gateOpen(){var g=document.getElementById('gatewayScreen');return !!g&&!g.classList.contains('hidden')&&getComputedStyle(g).display!=='none'}
- function set(v){if(v===on)return;on=v;var h=document.documentElement;
+ function set(v){return;if(v===on)return;on=v;var h=document.documentElement;
   if(v){if(!W)build();h.setAttribute('data-cover','1');if(!raf){last=0;raf=requestAnimationFrame(draw)}}
   else{h.removeAttribute('data-cover');if(raf){cancelAnimationFrame(raf);raf=0}}}
  function check(){set(gateOpen())}
@@ -5877,7 +5877,7 @@ window.__liveScene={layers:LAY,wind:function(){return windAt((performance.now()-
  /* ---------- jeda otomatis saat video diputar (video proyek & video home), lanjut lagi setelah selesai ---------- */
  function vidActive(){
   try{
-   if(document.documentElement.classList.contains('vidOpen'))return true;if(document.getElementById('tourOv'))return true;var __cm=document.getElementById('cvModal');if(__cm&&!__cm.classList.contains('hidden')&&__cm.offsetParent!==null)return true;
+   if(document.documentElement.classList.contains('vidOpen'))return true;if(document.getElementById('tourOv'))return true;var __cm=document.getElementById('cvModal');if(document.documentElement.classList.contains('cvOpen')||(__cm&&!__cm.classList.contains('hidden')))return true;var __bh=document.getElementById('biliHost');if(__bh&&__bh.shadowRoot&&__bh.shadowRoot.querySelector('.panel.open'))return true;
    var L=document.querySelectorAll('video,.pfVid iframe,#tourOv iframe,#cnOv iframe'),i,e,r,vh=window.innerHeight,vw=window.innerWidth;
    for(i=0;i<L.length;i++){e=L[i];
     if(e===AUD)continue;
@@ -5897,7 +5897,7 @@ window.__liveScene={layers:LAY,wind:function(){return windAt((performance.now()-
  ['touchend','click','keydown','pageshow','focus'].forEach(function(n){window.addEventListener(n,wake,true)});
  /* ---------- tampilan ---------- */
  var W=document.createElement('div');W.id='ambWrap';
- W.innerHTML='<button type="button" id="ambBtn" aria-label="Suara lingkungan" aria-expanded="false" title="Suara lingkungan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path class="wv" d="M15.5 8.5a5 5 0 010 7"/><path class="wv" d="M18.5 5.5a9 9 0 010 13"/><path class="sl" d="M3 3l18 18"/></svg></button>'
+ W.innerHTML='<button type="button" id="ambBtn" aria-label="Suara lingkungan" aria-expanded="false" title="Suara lingkungan"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bsSpk" gradientUnits="userSpaceOnUse" x1="2" y1="4" x2="20" y2="20"><stop offset="0" stop-color="#5fd0ff"/><stop offset=".55" stop-color="#4b8cff"/><stop offset="1" stop-color="#8a6dff"/></linearGradient></defs><path d="M11 5L6 9H2v6h4l5 4V5z"/><path class="wv" d="M15.5 8.5a5 5 0 010 7"/><path class="wv" d="M18.5 5.5a9 9 0 010 13"/><path class="sl" d="M3 3l18 18"/></svg></button>'
   +'<div id="ambPanel" role="dialog" aria-label="Pengaturan suara"><h4>Pengaturan Suara</h4>'
   +'<div class="ambTgRow"><div class="ambTgTx"><b>Suara Lingkungan</b><small>Malam Misterius</small></div><button type="button" class="ambSw" id="ambEnvSw" role="switch" aria-checked="false" aria-label="Suara lingkungan"></button></div>'
   +'<div id="ambVol"><span>Volume</span><input id="ambRange" type="range" min="0" max="100" step="1" aria-label="Volume suara lingkungan"></div>'
@@ -5906,7 +5906,7 @@ window.__liveScene={layers:LAY,wind:function(){return windAt((performance.now()-
  function sw(b,on){if(!b)return;b.classList.toggle('on',on);b.textContent=on?'ON':'OFF';b.setAttribute('aria-checked',on?'true':'false')}
  function ui(){
   if(!btn||!pw)return;
-  btn.classList.toggle('off',!ON||duck);btn.title=duck?'Suara lingkungan dijeda saat video diputar':'Suara lingkungan';
+  btn.classList.toggle('off',!ON||duck);btn.title=duck?'Suara lingkungan dijeda saat AI, CV, atau video dibuka':'Suara lingkungan';
   sw(pw,ON);sw(fxSw,window.__klikSound!==false)}
  function mount(){
   if(!document.body)return;document.body.appendChild(W);
@@ -7103,6 +7103,50 @@ html body #gatewayScreen #gwRole,html[data-cover] body #gatewayScreen #gwRole,ht
  -webkit-background-clip:text!important;background-clip:text!important;
  -webkit-text-fill-color:transparent!important;color:transparent!important;text-shadow:none!important;
  filter:drop-shadow(0 2px 8px rgba(2,6,20,.7))}
+</style>
+<style id="blueShine">
+/* ===== BLUE SHINE: sampul mata diblokir; latar biru navy berkilau sederhana =====
+   Hanya warna/kilau. Tidak mengubah tata letak, data, maupun aturan Firebase. */
+:root{--bsA:#4b8cff;--bsB:#5fd0ff;--bsC:#8a6dff;--bsLine:rgba(110,170,255,.95)}
+
+/* latar (di luar & di dalam web): navy + cahaya sudut + garis kilau tipis, seperti foto referensi */
+html body #mapWrap{background:
+ linear-gradient(90deg,rgba(75,120,255,0) 0,rgba(75,120,255,.40) 14%,rgba(105,170,255,.95) 66%,rgba(125,110,245,.65) 90%,rgba(125,110,245,0) 100%) 0 48%/100% 1.5px no-repeat,
+ radial-gradient(36% 24% at 0% 0%,rgba(26,70,170,.85),transparent 72%),
+ radial-gradient(50% 38% at 88% 20%,rgba(30,74,190,.62),transparent 72%),
+ radial-gradient(28% 22% at 0% 100%,rgba(52,80,232,.90),transparent 72%),
+ radial-gradient(28% 22% at 100% 100%,rgba(22,100,214,.75),transparent 72%),
+ linear-gradient(180deg,#050a20 0%,#040a26 48%,#050c2c 100%)!important}
+html body #mapWrap:after{background:radial-gradient(120% 70% at 50% 45%,rgba(3,6,20,0) 0%,rgba(3,6,20,.18) 100%),linear-gradient(rgba(3,6,20,.08),rgba(3,6,20,.22))!important}
+html{background:#050a20!important}
+/* kilau halus pada garis tengah */
+#mapWrap:before{animation:bsBreath 7s ease-in-out infinite}
+@keyframes bsBreath{0%,100%{filter:saturate(1.1) brightness(1)}50%{filter:saturate(1.25) brightness(1.12)}}
+
+/* tombol speaker: ikon gradasi biru -> ungu, kilau lembut */
+#ambBtn{border-color:rgba(95,150,255,.6)!important;background:linear-gradient(155deg,rgba(75,140,255,.16),rgba(8,12,28,.72) 55%),rgba(8,12,28,.66)!important;
+ box-shadow:0 0 16px rgba(75,140,255,.28),inset 0 1px 0 rgba(255,255,255,.10)!important;animation:bsGlow 4.5s ease-in-out infinite}
+#ambBtn svg path{stroke:url(#bsSpk)!important}
+#ambBtn svg path:first-of-type{fill:url(#bsSpk)!important}
+#ambBtn.off{opacity:.8}
+@keyframes bsGlow{0%,100%{box-shadow:0 0 14px rgba(75,140,255,.22),inset 0 1px 0 rgba(255,255,255,.10)}50%{box-shadow:0 0 22px rgba(95,160,255,.42),inset 0 1px 0 rgba(255,255,255,.16)}}
+
+/* tombol dashboard (garis 3): tiga garis gradasi biru -> ungu */
+html body #hamBtn{font-size:0!important;color:transparent!important;border:1px solid rgba(95,150,255,.6)!important;
+ background:linear-gradient(155deg,rgba(75,140,255,.16),rgba(8,12,28,.72) 55%),rgba(8,12,28,.66)!important;
+ box-shadow:0 0 16px rgba(75,140,255,.28),inset 0 1px 0 rgba(255,255,255,.10)!important;animation:bsGlow 4.5s ease-in-out infinite}
+html body #hamBtn::before{content:"";display:block;width:20px;height:12px;
+ background:linear-gradient(90deg,#5fd0ff,#4b8cff 50%,#8a6dff);
+ -webkit-mask:repeating-linear-gradient(180deg,#000 0 2px,transparent 2px 5px);mask:repeating-linear-gradient(180deg,#000 0 2px,transparent 2px 5px);
+ border-radius:2px;filter:drop-shadow(0 0 4px rgba(95,150,255,.55))}
+
+/* teks aksen: gradasi biru berkilau pelan */
+.gt,.cyan-gradient-text{background-image:linear-gradient(110deg,#ffffff 0%,#9cc2ff 28%,#5fd0ff 46%,#8a8dff 68%,#ffffff 100%)!important;background-size:220% auto!important;
+ -webkit-background-clip:text!important;background-clip:text!important;animation:bsShine 7s ease-in-out infinite}
+@keyframes bsShine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+@media (prefers-reduced-motion:reduce){#mapWrap:before,#ambBtn,#hamBtn,.gt,.cyan-gradient-text{animation:none!important}}
+
 </style>
 </body>
 </html>
