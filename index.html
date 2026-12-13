@@ -25,7 +25,7 @@ var M=W.HTMLMediaElement&&HTMLMediaElement.prototype;if(M){var op=M.play;
 }catch(e){}})();
 </script>
 
-<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev https://aslbwork.vercel.app https://aslbworks.vercel.app https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://translate.googleapis.com https://api.mymemory.translated.net https://open.er-api.com; frame-src 'self' https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com; media-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="google" content="notranslate"><meta http-equiv="Content-Language" content="id"><meta name="color-scheme" content="dark"><meta name="robots" content="noai, noimageai"><meta name="copyright" content="Jubaidilah Asalibi">
+<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev https://aslbwork.vercel.app https://aslbworks.vercel.app https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://translate.googleapis.com https://api.mymemory.translated.net https://open.er-api.com; frame-src 'self' https://*.firebaseapp.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com; media-src 'self' https: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="google" content="notranslate"><meta http-equiv="Content-Language" content="id"><meta name="color-scheme" content="dark"><meta name="robots" content="noai, noimageai"><meta name="copyright" content="Jubaidilah Asalibi">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Portofolio Jubaidilah Asalibi - profil, keahlian, hasil proyek, dan penghargaan.">
 <meta name="theme-color" content="#080c1a">
@@ -1015,7 +1015,7 @@ select.pmI{border-color:rgba(215,225,246,.55)!important}
 </style>
 
 <div id="introSplash" role="status" aria-live="polite" aria-label="Memuat">
- <div class="bg" style="background-image:url(img-earth.webp),linear-gradient(180deg,#050c24,#0a1a46 60%,#050a1c))"></div><div class="shade"></div><div id="inStars"></div>
+ <div class="bg" ></div><div class="shade"></div><div id="inStars"></div>
  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="inGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7cbfc"/><stop offset=".2" stop-color="#9cc4ff"/><stop offset=".5" stop-color="#4b8cff"/><stop offset=".8" stop-color="#9cc4ff"/><stop offset="1" stop-color="#8688f1"/></linearGradient></defs></svg>
  <div class="stage">
   <div class="fr"><i></i><i></i><i></i><i></i></div>
@@ -1845,7 +1845,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 (function(){
  const g=$('gatewayScreen');if(!g)return;const admin=typeof printCV==='function';
  const hex='<svg class="hexL" viewBox="0 0 64 64" width="112" height="112" fill="none"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8da6fc"/><stop offset="1" stop-color="#2f68eb"/></linearGradient></defs><path d="M32 2.500l26 15v29L32 61.500 6 46.500v-29z" fill="#0a0f24" stroke="url(#hg)" stroke-width="3"/><path d="M32 8l21 12v24L32 56 11 44V20z" fill="none" stroke="#304c84" stroke-width="1"/><rect x="18.500" y="24" width="27" height="19" rx="4.500" stroke="url(#hg)" stroke-width="3"/><path d="M26 24v-3.500a3 3 0 013-3h6a3 3 0 013 3V24" stroke="url(#hg)" stroke-width="3"/><rect x="29" y="31" width="6" height="5" rx="1.500" fill="url(#hg)"/></svg>';
- g.className='';g.innerHTML='<div class="gwFrame">'+hex+'<h1><span class="gw1">HEY</span><span class="gw2" id="gwName">SALIBI HERE</span></h1><p id="gwRole">Web • Tjkt</p><p class="gwD">'+(admin?'Panel pribadi pemilik portofolio. Masuk dengan kata sandi untuk mengelola konten.':'Web developer yang membangun aplikasi web modern, rapi, dan terdokumentasi. Lihat profil, keahlian, dan proyek saya.')+'</p>'
+ g.className='';g.innerHTML='<div class="gwFrame">'+hex+'<h1><span class="gw1" id="gwHey">HEY</span><span class="gw2" id="gwName">SALIBI HERE</span></h1><p id="gwRole">Web • Tjkt</p><p class="gwD">'+(admin?'Panel pribadi pemilik portofolio. Masuk dengan kata sandi untuk mengelola konten.':'Web developer yang membangun aplikasi web modern, rapi, dan terdokumentasi. Lihat profil, keahlian, dan proyek saya.')+'</p>'
   +(admin?'<button type="button" class="gwBtn" onclick="showLoginModal()"><svg viewBox="0 0 24 24" width="30" height="30" fill="#3d65eb"><path d="M7 10V8a5 5 0 0110 0v2h1v11H6V10zm2 0h6V8a3 3 0 00-6 0z"/></svg><b>LOGIN PEMILIK (ADMIN)</b></button>':'<button type="button" class="gwBtn two" onclick="enterAsPublic()"><b class="big">MASUK</b><small>Lihat portofolio &amp; proyek</small></button>')
   +'<p class="gwA">'+(admin?'HANYA UNTUK PEMILIK • DILINDUNGI KATA SANDI':'TERBUKA UNTUK UMUM')+'</p><div class="gwBadge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#3d65eb" stroke-width="1.6"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M12 8l1.200 2.500 2.800.4-2 2 .5 2.800L12 14.300 9.500 15.700l.5-2.800-2-2 2.800-.4z"/></svg> SIAP MAGANG / PKL</div></div><p class="gwFoot">REAL WORKS, NO FAKE</p>';
 })();
@@ -4614,7 +4614,7 @@ var n=0,t=setInterval(function(){if(add()||++n>80)clearInterval(t)},250);add();
 var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm)return;
 var AC=null,played=false;
 function el(){return document.getElementById('displayNameFirst')}
-function tg(){return ['displayNameFirst','displayNameLast','gwName'].map(function(i){return document.getElementById(i)}).filter(function(e){if(!e||!e.getClientRects().length)return false;var r=e.getBoundingClientRect();return r.bottom>0&&r.top<(window.innerHeight||600)})}
+function tg(){return ['displayNameFirst','displayNameLast','gwHey','gwName'].map(function(i){return document.getElementById(i)}).filter(function(e){if(!e||!e.getClientRects().length)return false;var r=e.getBoundingClientRect();return r.bottom>0&&r.top<(window.innerHeight||600)})}
 function inView(){return !document.hidden&&tg().length>0}
 var JIT=[[0,1,'none'],[.07,.25,'translate(-4px,0) skewX(-10deg)'],[.13,1,'translate(5px,1px) skewX(6deg)'],[.2,.35,'translate(-2px,0)'],[.27,1,'none'],[.45,.5,'translate(3px,0) skewX(4deg)'],[.5,1,'none'],[.68,.65,'translate(-2px,0)'],[.73,1,'none'],[1,1,'none']].map(function(k){return{offset:k[0],opacity:k[1],transform:k[2],easing:'steps(1,end)'}});
 function vis(){var b=document.body,T=tg();if(!T.length)return;b.classList.remove('rnk');T.forEach(function(e){e.setAttribute('data-t',e.textContent)});void b.offsetWidth;b.classList.add('rnk');T.forEach(function(e,i){try{e.animate(JIT,{duration:900,delay:i*70})}catch(x){}});clearTimeout(vis.t);vis.t=setTimeout(function(){b.classList.remove('rnk')},1100)}
@@ -7148,5 +7148,20 @@ html body #hamBtn::before{content:"";display:block;width:20px;height:12px;
 @media (prefers-reduced-motion:reduce){#mapWrap:before,#ambBtn,#hamBtn,.gt,.cyan-gradient-text{animation:none!important}}
 
 </style>
+<style id="earthFinal">
+#gwHey{position:relative}
+/* ===== BUMI SERAGAM: loading (blur) + sampul luar + Home + semua bagian + panel admin =====
+   Satu lapisan bumi (img-earth.webp) di belakang semuanya. Warna biru/ungu & tata letak tidak diubah. */
+#earthBg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(130% 90% at 50% 0%,#0a1644 0%,#04091c 62%,#02050f 100%)}
+#earthBg i{position:absolute;left:50%;top:50%;width:max(125vw,60vh);aspect-ratio:1.7761;transform:translate(-50%,-50%);background:url(img-earth.webp) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
+#earthBg:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 45%,rgba(3,6,20,0) 0%,rgba(3,6,20,.30) 100%),linear-gradient(rgba(3,6,20,.16),rgba(3,6,20,.42))}
+/* sampul bergambar malam/bulan dimatikan; diganti bumi yang sama */
+html body #coverWrap,html body #moonWrap{display:none!important}
+html body #mapMove{visibility:hidden!important}
+html.vidOpen body #earthBg#earthBg#earthBg#earthBg#earthBg#earthBg{visibility:visible!important}
+/* loading: bumi di belakang, diburamkan halus */
+html body #introSplash .bg{background:#050813 url(img-earth.webp) center/cover no-repeat!important;filter:blur(5px) brightness(.85);transform:scale(1.08)}
+</style>
+<div id="earthBg" aria-hidden="true"><i></i></div>
 </body>
 </html>
