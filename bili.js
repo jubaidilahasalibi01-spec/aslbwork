@@ -560,8 +560,8 @@ function pcmToWav(b64,rate){
   return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
 async function ttsFetch(text,lang,sig){
   var r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,lang:lang}),signal:sig});
-  if(!r.ok)throw new Error('tts '+r.status);
-  var j=await r.json();if(!j||!j.audio)throw new Error('tts empty');
+  if(!r.ok){var e0='';try{var jj=await r.json();e0=(jj&&jj.error)||''}catch(x){}V.err=r.status+(e0?' '+e0:'');throw new Error('tts '+r.status)}
+  var j=await r.json();if(!j||!j.audio){V.err='audio kosong';throw new Error('tts empty')}
   return pcmToWav(j.audio,+j.rate||24000)}
 function ttsChunks(t){
   var s=t.match(/[^.!?]+[.!?]*\s*/g)||[t],out=[],cur='';
@@ -570,7 +570,7 @@ function ttsChunks(t){
   return out.slice(0,3)}
 function playUrl(u){return new Promise(function(res){var a=auEl();a.onended=function(){res('end')};a.onerror=function(){res('err')};a.src=u;var p=a.play();if(p&&p.catch)p.catch(function(){res('blocked')})})}
 async function cloudSpeak(t,lang,my){
-  var q=ttsChunks(t),ac=new AbortController(),started=false,i=0;V.ac=ac;
+  var q=ttsChunks(t),ac=new AbortController(),started=false,i=0;V.ac=ac;V.err='';
   function get(x){var tm=setTimeout(function(){ac.abort()},20000);return ttsFetch(x,lang,ac.signal).finally(function(){clearTimeout(tm)})}
   var next=get(q[0]);next.catch(function(){});
   try{
@@ -580,14 +580,16 @@ async function cloudSpeak(t,lang,my){
       if(i+1<q.length){next=get(q[i+1]);next.catch(function(){})}
       var r=await playUrl(u);URL.revokeObjectURL(u);
       if(my!==V.id)return'stop';
-      if(r!=='end')return started?'done':'fail';
+      if(r!=='end'){if(!started)V.err=r==='blocked'?'autoplay diblokir browser':'audio gagal diputar';return started?'done':'fail'}
       started=true;i++}
     return'done'
-  }catch(e){if(my!==V.id)return'stop';return started?'done':'fail'}}
+  }catch(e){if(my!==V.id)return'stop';if(!V.err)V.err='jaringan/waktu habis';return started?'done':'fail'}}
+function ttsHint(){try{var st=$(root,'#vst');if(!st)return;st.textContent='Suara Gemini gagal ('+(V.err||'?')+')';setTimeout(drawVoice,7000)}catch(e){}}
 /* cadangan: suara bawaan browser (dipakai kalau suara utama sedang tidak bisa) */
 function browserSpeak(t,lang,my,fin){
   if(!V.ok){setSp(false);fin();return}
   var vo=pickVoice(lang),q=chunks(t),i=0;
+  if(!isMaleVoice(vo)){setSp(false);fin();return}
   function next(){
     if(my!==V.id)return;
     if(i>=q.length){setSp(false);fin();return}
@@ -607,7 +609,7 @@ function speak(raw,done){
   if(Date.now()<ttsDown){browserSpeak(t,lang,my,fin);return}
   cloudSpeak(t,lang,my).then(function(r){
     if(my!==V.id)return;
-    if(r==='fail'){ttsDown=Date.now()+120000;browserSpeak(t,lang,my,fin);return}
+    if(r==='fail'){ttsDown=Date.now()+45000;ttsHint();browserSpeak(t,lang,my,fin);return}
     setSp(false);fin()})}
 function unlockVoice(){
   if(V.unl)return;V.unl=1;
