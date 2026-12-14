@@ -20,13 +20,14 @@ var MAX_KEEP=80;          /* jumlah pesan yang disimpan */
 var MAX_LEN=300;          /* panjang maksimal satu pertanyaan */
 var AI_PER_HOUR=8;        /* batas tanya AI per jam (per pengunjung) */
 var AI_PER_DAY=20;        /* batas tanya AI per hari (per pengunjung) */
-var TTS_PER_HOUR=16;      /* batas pemakaian suara Gemini per jam (per pengunjung; tiap potongan kalimat dihitung 1) */
-var TTS_PER_DAY=40;       /* batas pemakaian suara Gemini per hari (per pengunjung) */
+var TTS_PER_HOUR=12;      /* batas pemakaian suara Gemini per jam (per pengunjung; tiap potongan kalimat dihitung 1) */
+var TTS_PER_DAY=25;       /* batas pemakaian suara Gemini per hari (per pengunjung) */
 var AI_ENABLED=true;      /* false = AI Gemini dimatikan total (jawaban cepat tetap jalan) — saklar darurat */
 var AUTO_READ=false;      /* false = jawaban hasil KETIK tidak dibacakan otomatis. Suara hanya di mode suara (tombol gelombang) dan saat ikon speaker di bawah jawaban diketuk */
 var TTS_MAX_CHARS=380;    /* panjang maksimal teks yang dibacakan per jawaban (1 permintaan Gemini). Server membatasi 400 */
 var CLOUD_ONLY=false;     /* false = Gemini selalu dicoba PERTAMA; hanya kalau jatah/gangguan Gemini, dipakai suara pria bawaan browser sebagai cadangan, lalu otomatis kembali ke Gemini begitu jatahnya pulih. true = hanya Gemini */
 var CLOUD_VOICE=true;     /* false = suara jawaban pakai suara bawaan browser saja (tanpa Gemini TTS) */
+var LIVE_IDLE_MS=45000;   /* mode suara: kalau pengunjung tidak bicara selama 45 detik, ditutup otomatis + Bili menjelaskan lewat teks */
 var LIVE_MAX_TURNS=6;     /* batas giliran bicara dalam satu sesi mode suara */
 var TAGLINE='Web • TJKT'; /* label di jawaban "Siapa Salibi" (sama seperti di asworks.web.app) */
 var BILI_LOOK='https://aslbworks.vercel.app/api/look'; /* Gemini melihat FOTO utama beranda untuk pertanyaan soal penampilan pemilik (file api/look.js di Vercel) */
@@ -345,6 +346,7 @@ function todayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 function readHour(){var now=Date.now(),a=[];try{a=JSON.parse(lsGet(LS_AI)||'[]')}catch(e){}return a.filter(function(t){return now-t<3600e3})}
 function readDay(){var o=null;try{o=JSON.parse(lsGet(LS_DAY)||'null')}catch(e){}return(o&&o.d===todayKey())?o.n:0}
 function aiLeftToday(){return Math.max(0,AI_PER_DAY-readDay())}
+function nextMidnight(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,0,0,0).getTime()}
 function aiLimit(){ /* '' = boleh, 'hour' / 'day' = kena batas */
   if(readDay()>=AI_PER_DAY)return'day';
   if(readHour().length>=AI_PER_HOUR)return'hour';
@@ -362,7 +364,7 @@ function waitTxt(ms){return ms>=120000?Math.ceil(ms/60000)+' menit':Math.max(1,M
 function ttsHourN(){var now=Date.now(),a=[];try{a=JSON.parse(lsGet(LS_TTS)||'[]')}catch(e){}return a.filter(function(t){return now-t<3600e3})}
 function ttsDayN(){var o=null;try{o=JSON.parse(lsGet(LS_TTSDAY)||'null')}catch(e){}return(o&&o.d===todayKey())?o.n:0}
 function ttsAllowed(n){n=n||1;if(!CLOUD_VOICE)return false;if(brkOn(LS_TTSOFF))return false;return ttsHourN().length+n<=TTS_PER_HOUR&&ttsDayN()+n<=TTS_PER_DAY}
-function ttsSpend(){var a=ttsHourN();a.push(Date.now());lsSet(LS_TTS,JSON.stringify(a));lsSet(LS_TTSDAY,JSON.stringify({d:todayKey(),n:ttsDayN()+1}))}
+function ttsSpend(){var a=ttsHourN();a.push(Date.now());lsSet(LS_TTS,JSON.stringify(a));lsSet(LS_TTSDAY,JSON.stringify({d:todayKey(),n:ttsDayN()+1}));try{drawVo()}catch(e){}}
 function ttsTrip(code){var cap=resetInfo().ts,u=brkTrip(LS_TTSOFF,30000,cap);if(/day|daily|harian/i.test(String(code||''))){var o=brkGet(LS_TTSOFF);lsSet(LS_TTSOFF,JSON.stringify({u:cap,n:o.n,t:Date.now()}))}}
 var warmAt=0;
 function warmAI(){if(Date.now()-warmAt<240000)return;warmAt=Date.now();try{fetch(BILI_API,{method:'OPTIONS',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}
@@ -375,8 +377,8 @@ async function askAI(voice,opt){
   if(until>Date.now())return{t:quotaMsg(),e:1};
   if(!aiReady())return{t:'Bagian Assistant-ku belum disambungkan oleh Salibi 🔌 Tapi pertanyaan soal harga, CV, cara beli, suara, dan kontak tetap bisa kujawab. Untuk hal lain, kirim pesan lewat ☰ → **Kontak & Kirim Pesan**.',e:1};
   var lim=aiLimit();
-  if(lim==='day')return{t:'Jatah tanya AI-mu hari ini sudah habis (maks. '+AI_PER_DAY+' per hari) 🙏 Besok bisa lagi ya. Pertanyaan soal web ini tetap bisa kujawab langsung.',e:1};
-  if(lim==='hour')return{t:'Kamu sudah banyak bertanya ke AI dalam sejam ini 😅 Istirahat sebentar ya, coba lagi nanti. Pertanyaan umum soal web ini tetap bisa kujawab langsung.',e:1};
+  if(lim==='day')return{t:'Jatah tanya AI-mu hari ini sudah habis (maks. '+AI_PER_DAY+' per hari) 🙏 Aktif lagi **besok jam '+hhmm(nextMidnight())+' WIB**. Pertanyaan soal web ini (harga, CV, cara beli, kontak) tetap bisa kujawab langsung.',e:1};
+  if(lim==='hour')return{t:'Jatah tanya AI jam ini habis (maks. '+AI_PER_HOUR+' per jam) 😅 Aktif lagi **jam '+hhmm(readHour()[0]+3600e3)+' WIB**. Pertanyaan soal web ini (harga, CV, cara beli, kontak) tetap bisa kujawab langsung.',e:1};
   var hist=S.msgs.filter(function(m){return m.s!=='e'&&m.i!=='welcome'}).slice(-6).map(function(m){return{role:m.r==='u'?'user':'model',text:m.t}});
   var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},(opt.image||opt.userImage)?46000:36000);
   try{
@@ -401,7 +403,6 @@ async function askAI(voice,opt){
 /* satu pintu jawaban: jawaban cepat (gratis) dulu, baru AI */
 async function respond(text,o){
   o=o||{};
-  var lgU=langOf(text);if(lgU)UL=lgU;
   if(o.image){var ri=await askAI(o.voice,{userImage:o.image,extra:IMG_HINT});return{t:ri.t,s:ri.e?'e':'a',e:ri.e,go:''}}
   var tp=ownerTopic(text);
   var gl=(o.forceAI||tp)?'':navLocal(text);
@@ -680,6 +681,16 @@ var CSS=`
 .fab .hi .ht{position:absolute;left:0;top:0;padding:inherit;white-space:nowrap}
 .fab .hi .ht.ty:after{content:"";display:inline-block;width:1.5px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:rgba(255,255,255,.85);animation:hcr .7s steps(1) infinite}
 @keyframes hcr{50%{opacity:0}}
+/* ===== pilihan bahasa bicara ID | EN (mode suara) ===== */
+.lvh{justify-content:space-between;padding:4px 14px 4px 18px}
+.lvl{flex:none;display:inline-flex;padding:2px;border-radius:999px;border:1px solid var(--ln);background:rgba(255,255,255,.05)}
+.lvl button{border:0;background:transparent;color:var(--t3);font:700 10.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.06em;padding:5px 11px;border-radius:999px;cursor:pointer;transition:.2s}
+.lvl button.on{color:#fff;background:linear-gradient(135deg,#4b8cff,#7d6cf0);box-shadow:0 0 8px rgba(110,130,255,.45)}
+/* ===== status suara kecil (Gemini / cadangan browser + jam aktif lagi) ===== */
+.lvt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.lvt em{display:block}
+.lvo{display:block;margin-top:3px;font:600 11px/1.35 "Plus Jakarta Sans",system-ui,sans-serif;color:#ffd48a;letter-spacing:.01em;white-space:normal;word-break:break-word}
+.lvo.ok{color:#8fe3b0}
 @media print{.w{display:none!important}}
 `;
 /* LOGO BILI: tas dalam segi enam (sama dengan logo di layar Masuk web). k = akhiran id supaya tiap salinan punya gradien sendiri */
@@ -737,7 +748,7 @@ var HTML='<div class="w">'+
     '<button class="sd" id="sd" type="button" aria-label="Kirim">'+IC_SEND+'</button>'+
    '</div></div>'+
   '<div class="ft">Bili bisa keliru. Jangan kirim data sensitif (sandi, kartu, KTP). Pertanyaan di luar web ini dijawab lewat Google Gemini (paket gratis).</div>'+
-  '<div class="lv" id="lv"><div class="lvh"><span class="lvm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span><em id="lvLeft"></em></div>'+
+  '<div class="lv" id="lv"><div class="lvh"><span class="lvm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span><span class="lvt"><em id="lvLeft"></em><small class="lvo" id="lvVo"></small></span><span class="lvl" id="lvLang" role="group" aria-label="Bahasa bicara"><button type="button" data-rl="id-ID">ID</button><button type="button" data-rl="en-US">EN</button></span></div>'+
    '<div class="lvc" id="lvCap" aria-live="polite"></div>'+
    '<div class="lvbar"><button id="bAtt" type="button" aria-label="Lampirkan gambar" title="Lampirkan gambar dari galeri"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="bCam" type="button" aria-label="Ambil foto dengan kamera" title="Ambil foto dengan kamera"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg></button><div class="lvs" id="lvSt">Menyiapkan…</div>'+
    '<button id="orb" type="button" aria-label="Ketuk untuk bicara" title="Ketuk untuk menyela dan bicara">'+IC_MIC+'</button>'+
@@ -752,7 +763,7 @@ var cf=$(root,'#cf');
 function ask(msg,yes){$(root,'#cfT').textContent=msg;cf.classList.add('on');$(root,'#cfY').onclick=function(){cf.classList.remove('on');yes()};$(root,'#cfN').onclick=function(){cf.classList.remove('on')}}
 var scrim=$(root,'#scrim'),dsl=$(root,'#dsl'),fab=$(root,'#fab'),tip=$(root,'#tip'),panel=$(root,'#panel'),msgsEl=$(root,'#msgs'),chipsEl=$(root,'#chips'),ta=$(root,'#ta'),sd=$(root,'#sd'),acc=$(root,'#acc'),cp=$(root,'#cp'),qt=$(root,'#qt'),bMic=$(root,'#bMic'),bLive=$(root,'#bLive');
 var attEl=$(root,'#att'),fAtt=$(root,'#fAtt'),fCam=$(root,'#fCam'),bAtt=$(root,'#bAtt'),bCam=$(root,'#bCam');
-var hi=$(root,'#hi'),lv=$(root,'#lv'),lvSt=$(root,'#lvSt'),lvCap=$(root,'#lvCap'),lvLeft=$(root,'#lvLeft');
+var hi=$(root,'#hi'),lv=$(root,'#lv'),lvSt=$(root,'#lvSt'),lvCap=$(root,'#lvCap'),lvLeft=$(root,'#lvLeft'),lvLang=$(root,'#lvLang'),lvVo=$(root,'#lvVo');
 
 var CI={
  tag:'<path d="M3.5 4.5v6.6a1.5 1.5 0 00.44 1.06l8.4 8.4a1.5 1.5 0 002.12 0l6.1-6.1a1.5 1.5 0 000-2.12l-8.4-8.4A1.5 1.5 0 0010.1 3.5H4.5a1 1 0 00-1 1z"/><circle cx="8" cy="8" r="1.3"/>',
@@ -767,7 +778,8 @@ chipsEl.innerHTML=CHIPS.map(function(c,i){return '<button type="button" data-i="
 
 function drawQuota(){
   var left=aiLeftToday();
-  qt.textContent='Sisa jatah Assistant hari ini: '+left+'/'+AI_PER_DAY;
+  var hl=Math.max(0,AI_PER_HOUR-readHour().length),hx=(left<=0)?(' • aktif lagi besok '+hhmm(nextMidnight())+' WIB'):(hl<=0?(' • aktif lagi jam '+hhmm(readHour()[0]+3600e3)+' WIB'):'');
+  qt.textContent='Sisa jatah Assistant: '+hl+'/'+AI_PER_HOUR+' jam ini, '+left+'/'+AI_PER_DAY+' hari ini'+hx;
   qt.classList.toggle('low',left<=5)}
 function scrollEnd(){msgsEl.scrollTop=msgsEl.scrollHeight}
 var EDIT_ID=null,toastTmr=0;
@@ -909,18 +921,13 @@ var canSyn=false;try{canSyn=!!(window.speechSynthesis&&window.SpeechSynthesisUtt
 var V={ok:canAudio||canSyn,syn:canSyn,on:lsGet(VKEY)!=='0',list:[],id:0,unl:0};
 function loadVoices(){if(!V.syn)return;try{V.list=speechSynthesis.getVoices()||[]}catch(e){}}
 if(V.syn){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){try{speechSynthesis.onvoiceschanged=loadVoices}catch(e2){}}}
-/* deteksi bahasa otomatis dari teks: 'en' / 'id' / '' (belum jelas). Dipakai untuk memilih suara jawaban dan bahasa mikrofon */
-var EN_W=/\b(the|and|is|are|was|were|you|your|you're|what|how|can|could|with|for|this|that|these|please|here|hello|hi|hey|i|i'm|i'll|my|me|it|it's|of|to|a|an|have|has|will|would|about|from|not|do|does|don't|let|let's|thanks|thank|welcome|who|where|when|why|which|if|or|but|on|in|at|by|be|we|our|they|there|help|want|need|price|skills|project|projects)\b/g;
-var ID_W=/\b(yang|dan|di|ke|untuk|aku|kamu|ini|itu|dengan|bisa|tidak|ada|saya|cara|apa|harga|nya|kalau|akan|sudah|juga|atau|dari|pada|ya|mau|gak|nggak|bukan|sama|lagi|karena|jadi|banyak|silakan|terima|kasih|halo|selamat|boleh|proyek|siapa|bagaimana|gimana|kapan|dimana|apakah|tolong|mohon|aja|dong|sih|nih)\b/g;
-function langOf(t){
-  var l=String(t||'').toLowerCase(),en=(l.match(EN_W)||[]).length,idn=(l.match(ID_W)||[]).length,w=(l.match(/[a-z']+/g)||[]).length;
-  if(en>idn&&(en>=2||(en>=1&&idn===0&&w<=12)))return'en';
-  if(idn>en&&idn>=1)return'id';
-  return''}
-function isEN(t){return langOf(t)==='en'}
-var UL='';/* bahasa terakhir yang dipakai pengunjung (dari teks atau suaranya) */
-var MALE_RX=/(\bandrew\b|\bliam\b|\bprabhat\b|\bmale\b|\bpria\b|laki|cowok|andika|ardi|bayu|rizwan|rudi|reza|budi|joko|agus|asep|id-id-x-(idd|ide|idb)|\bguy\b|\bryan\b|\bdavis\b|\bbrian\b|christopher|eric|roger|steffan|\bdavid\b|\bmark\b|\bjames\b|\bdaniel\b|\bthomas\b|\balex\b|\bgeorge\b|\bfred\b|\bnatural.*(male))/i;
-var FEM_RX=/(female|wanita|perempuan|gadis|damayanti|siti|\bayu\b|putri|\bsari\b|zira|samantha|karen|victoria|susan|jenny|aria|libby|sonia|hazel|id-id-x-(ids|idc|idf|ida))/i;
+function isEN(t){
+  var l=String(t).toLowerCase();
+  var en=(l.match(/\b(the|and|is|are|you|what|how|can|your|with|for|this|that|please|here)\b/g)||[]).length;
+  var idn=(l.match(/\b(yang|dan|di|ke|untuk|aku|kamu|ini|itu|dengan|bisa|tidak|ada|saya|cara|apa|harga|nya|kalau)\b/g)||[]).length;
+  return en>=2&&en>idn}
+var MALE_RX=/(en-(us|gb)-x-(iom|iol|tpd|rjs|gbb|gbd)|\bandrew\b|\bliam\b|\bprabhat\b|\bmale\b|\bpria\b|laki|cowok|andika|ardi|bayu|rizwan|rudi|reza|budi|joko|agus|asep|id-id-x-(idd|ide|idb)|\bguy\b|\bryan\b|\bdavis\b|\bbrian\b|christopher|eric|roger|steffan|\bdavid\b|\bmark\b|\bjames\b|\bdaniel\b|\bthomas\b|\balex\b|\bgeorge\b|\bfred\b|\bnatural.*(male))/i;
+var FEM_RX=/(en-(us|gb)-x-(iog|iob|tpc|tpf|sfg|gba|gbc)|female|wanita|perempuan|gadis|damayanti|siti|\bayu\b|putri|\bsari\b|zira|samantha|karen|victoria|susan|jenny|aria|libby|sonia|hazel|id-id-x-(ids|idc|idf|ida))/i;
 function pickVoice(lang){
   loadVoices();
   var p=lang.slice(0,2),c=V.list.filter(function(v){return String(v.lang||'').toLowerCase().replace('_','-').indexOf(p)===0});
@@ -1027,7 +1034,7 @@ async function cloudSpeak(t,lang,my){
       var r=await playClip(u);
       if(my!==V.id)return'stop';
       if(r!=='end'){if(!started)V.err=r==='blocked'?'autoplay diblokir browser':'audio gagal diputar';return started?'done':'fail'}
-      started=true;i++}
+      started=true;V.last='gemini';try{drawVo()}catch(e){}i++}
     return'done'
   }catch(e){if(my!==V.id)return'stop';if(!V.err)V.err='jaringan/waktu habis';return started?'done':'fail'}}
 function ttsHint(){try{
@@ -1042,12 +1049,13 @@ function ttsHint(){try{
 /* cadangan: suara bawaan browser (tetap jalan walau hanya tersedia suara default) */
 function browserSpeak(t,lang,my,fin){
   if(!V.syn){setSp(false);fin();return}
-  var vo=pickVoice(lang),q=chunks(t),i=0;
+  var vo=pickVoice(lang),q=chunks(t),i=0;V.last='browser';try{drawVo()}catch(e){}
+  if(!V.vn){V.vn=1;try{showToast('Suara cadangan: '+(vo?vo.name:'bawaan browser'),3500)}catch(e){}}
   function next(){
     if(my!==V.id)return;
     if(i>=q.length){setSp(false);fin();return}
     var u=new SpeechSynthesisUtterance(q[i++]);
-    u.lang=lang;if(vo)u.voice=vo;var ml=isMaleVoice(vo);u.rate=ml?0.97:0.95;u.pitch=ml?0.9:0.78;u.volume=1;
+    u.lang=lang;if(vo)u.voice=vo;var ml=isMaleVoice(vo);u.rate=ml?0.97:0.94;u.pitch=ml?0.9:0.72;u.volume=1;
     u.onend=next;u.onerror=function(){if(my===V.id){setSp(false);fin()}};
     try{speechSynthesis.speak(u)}catch(e){setSp(false);fin()}}
   next()}
@@ -1056,7 +1064,7 @@ function speak(raw,done){
   function fin(){if(done){var d=done;done=null;try{d()}catch(e){}}}
   if(!V.ok){fin();return}
   stopSpeak();
-  var lgA=langOf(raw),en=lgA?lgA==='en':UL==='en',t=cleanSpeech(raw,en);if(!t){fin();return}
+  var en=isEN(raw),t=cleanSpeech(raw,en);if(!t){fin();return}
   var lang=en?'en-US':'id-ID',my=++V.id;
   setSp(true);
   if(CLOUD_ONLY&&CLOUD_VOICE&&canAudio){ /* hanya suara Gemini: gagal -> coba sekali lagi -> tampilkan alasan, TANPA suara browser */
@@ -1097,11 +1105,23 @@ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var L={on:false,turns:0,sil:0,rec:null,state:'idle',my:0};
 var dict={rec:null,on:false};
 var NOSR='Fitur suara-ke-teks tidak didukung di browser ini 🙏 (Brave & Firefox biasanya memblokirnya). Buka web ini lewat **Chrome**, lalu coba lagi. Mengetik tetap bisa seperti biasa.';
-function recLang(){
-  if(UL)return UL==='en'?'en-US':'id-ID';
-  if((document.documentElement.lang||'').toLowerCase().indexOf('en')===0)return'en-US';
-  var nl='';try{nl=String(navigator.language||'').toLowerCase()}catch(e){}
-  return(nl&&nl.indexOf('id')!==0&&nl.indexOf('en')===0)?'en-US':'id-ID'}
+var RL=lsGet('bili_rl')||'';if(RL!=='id-ID'&&RL!=='en-US')RL='';
+function recLang(){if(RL)return RL;return(document.documentElement.lang||'').toLowerCase().indexOf('en')===0?'en-US':'id-ID'}
+function hhmm(t){try{return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t)).replace(':','.')}catch(e){return''}}
+/* teks status suara: kapan Gemini aktif lagi (jam WIB) / sisa jatah. Angka jatah dihitung per pengunjung di browser ini; batas harian Google (reset tengah malam Pasifik) tercatat saat Google menolak */
+function voiceStatus(){
+  if(!CLOUD_VOICE)return'🔈 Suara: bawaan browser (Gemini dimatikan)';
+  var off=brkGet(LS_TTSOFF),now=Date.now(),hr=ttsHourN(),dn=ttsDayN(),ri;
+  if(off.u>now){
+    if(off.u-now>3600e3){ri=resetInfo();return'🔈 Suara browser (cadangan) • Gemini habis hari ini, aktif lagi '+ri.word+' jam '+ri.wib+' WIB'}
+    return'🔈 Suara browser (cadangan) • Gemini dibatasi sebentar, aktif lagi jam '+hhmm(off.u)+' WIB'}
+  if(hr.length>=TTS_PER_HOUR)return'🔈 Suara browser (cadangan) • jatah Gemini jam ini habis ('+TTS_PER_HOUR+'/'+TTS_PER_HOUR+'), aktif lagi jam '+hhmm(hr[0]+3600e3)+' WIB';
+  if(dn>=TTS_PER_DAY){ri=resetInfo();return'🔈 Suara browser (cadangan) • jatah Gemini hari ini habis ('+TTS_PER_DAY+'/'+TTS_PER_DAY+'), aktif lagi '+ri.word+' jam '+ri.wib+' WIB'}
+  if(V.last==='browser'&&now<ttsDown)return'🔈 Suara browser (cadangan) • Gemini sedang gangguan, dicoba lagi sebentar';
+  return'Suara Gemini aktif ✨ • sisa '+(TTS_PER_HOUR-hr.length)+'/'+TTS_PER_HOUR+' jam ini, '+(TTS_PER_DAY-dn)+'/'+TTS_PER_DAY+' hari ini'}
+function drawVo(){try{if(!lvVo)return;var t=voiceStatus();lvVo.textContent=t;lvVo.className='lvo'+(/^Suara Gemini aktif/.test(t)?' ok':'')}catch(e){}}
+setInterval(function(){if(L.on)drawVo();try{drawQuota()}catch(e){}},15000);
+function drawRL(){try{var bs=lvLang.querySelectorAll('button'),cur=recLang();for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].getAttribute('data-rl')===cur)}catch(e){}}
 function micError(code){
   if(code==='not-allowed'||code==='service-not-allowed')return'Izin mikrofon ditolak 🎤 Izinkan mikrofon untuk web ini di pengaturan browser, lalu coba lagi.';
   if(code==='audio-capture')return'Mikrofon tidak terdeteksi. Cek apakah mikrofon HP-mu berfungsi.';
@@ -1128,8 +1148,9 @@ function liveSet(st,label,cap){
   L.state=st;lv.classList.remove('listen','think','speak');if(st!=='idle')lv.classList.add(st);
   if(label!=null)lvSt.textContent=label;
   if(cap!=null)lvCap.textContent=cap;
-  lvLeft.textContent='Sisa giliran: '+Math.max(0,LIVE_MAX_TURNS-L.turns)+(st==='speak'?' • ketuk mic untuk menyela':'')}
+  lvLeft.textContent='Sisa giliran: '+Math.max(0,LIVE_MAX_TURNS-L.turns)+(st==='speak'?' • ketuk mic untuk menyela':'');drawRL();drawVo()}
 function liveStop(note){
+  clearTimeout(L.idleT);L.idleT=0;
   var was=L.on;L.on=false;L.my++;
   try{if(L.rec){L.rec.onend=null;L.rec.onerror=null;L.rec.abort()}}catch(e){}L.rec=null;
   stopSpeak();lv.classList.remove('on','listen','think','speak');panel.classList.remove('lvon');scrollEnd();
@@ -1146,9 +1167,10 @@ function liveListen(){
   var my=++L.my,got='';
   stopSpeak();
   liveSet('listen','Mendengarkan…','');
+  if(!L.idleT)L.idleT=setTimeout(function(){L.idleT=0;if(L.on&&L.state==='listen')liveStop('Mode suara ditutup karena tidak ada suara terdengar selama 45 detik 🎤 Ketuk tombol gelombang kapan saja untuk ngobrol lagi ya.')},LIVE_IDLE_MS);
   var r=new SR();r.lang=recLang();r.interimResults=true;r.continuous=false;r.maxAlternatives=1;L.rec=r;
   r.onresult=function(e){var t='',fin=false;for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}
-    lvCap.textContent=t;if(fin){got=t;try{r.stop()}catch(e){}}};
+    lvCap.textContent=t;if(t.trim()){clearTimeout(L.idleT);L.idleT=0}if(fin){got=t;try{r.stop()}catch(e){}}};
   r.onerror=function(e){
     if(my!==L.my)return;
     var m=micError(e&&e.error);
@@ -1157,10 +1179,11 @@ function liveListen(){
     if(my!==L.my||!L.on)return;
     got=got.trim();
     if(got.length>1){L.sil=0;liveAsk(got)}
-    else{L.sil++;if(L.sil>=2)liveStop('Mode suara ditutup karena tidak ada suara terdengar 🎤');else liveListen()}};
+    else{setTimeout(function(){if(my===L.my&&L.on)liveListen()},300)}}; /* hening: dengarkan lagi, penutupan otomatis diatur penghitung 45 detik */
   try{r.start()}catch(e){liveStop('Mikrofon belum bisa dipakai, coba lagi sebentar ya.')}}
 async function liveAsk(text){
   if(!L.on)return;
+  clearTimeout(L.idleT);L.idleT=0;
   var my=++L.my;
   liveSet('think','Bili berpikir…',text);
   var img=ATT;if(img)clearAtt();
@@ -1321,26 +1344,33 @@ function onHome(){
 var hiT=0,hiPrev=false,hiRun=0,hiTx=$(root,'#ht');
 var HI_CH=Array.from('Tanya Bili 👋'),HI_RM=false;try{HI_RM=window.matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){}
 function hiHide(){clearTimeout(hiT);hiT=0;hiRun++;hi.classList.remove('show');if(hiTx){hiTx.classList.remove('ty');hiTx.textContent=''}}
+var HI_GAP=5000;/* jeda antar kemunculan gelembung (ms) */
+/* selesai satu putaran: sembunyikan, tunggu HI_GAP, lalu vis() memutar lagi selama Beranda tampil dan panel tertutup */
+function hiEnd(){hiHide();hiT=setTimeout(function(){hiT=0},HI_GAP)}
 /* gelembung: fade masuk, huruf diketik kiri-kanan (~1,1 dtk), tahan ~3 dtk, dihapus kanan-kiri (~0,6 dtk), lalu hilang */
 function hiPlay(){
-  if(!hiTx){hi.classList.add('show');hiT=setTimeout(hiHide,6500);return}
+  if(!hiTx){hi.classList.add('show');hiT=setTimeout(hiEnd,6500);return}
   var run=++hiRun,i=0;clearTimeout(hiT);hiTx.textContent='';hiTx.classList.add('ty');hi.classList.add('show');
-  if(HI_RM){hiTx.textContent=HI_CH.join('');hiTx.classList.remove('ty');hiT=setTimeout(hiHide,6000);return}
+  if(HI_RM){hiTx.textContent=HI_CH.join('');hiTx.classList.remove('ty');hiT=setTimeout(hiEnd,6000);return}
   function typ(){if(run!==hiRun)return;i++;hiTx.textContent=HI_CH.slice(0,i).join('');
     if(i<HI_CH.length)hiT=setTimeout(typ,90);else{hiTx.classList.remove('ty');hiT=setTimeout(function(){if(run!==hiRun)return;hiTx.classList.add('ty');del()},3000)}}
   function del(){if(run!==hiRun)return;i--;hiTx.textContent=HI_CH.slice(0,i).join('');
-    if(i>0)hiT=setTimeout(del,48);else hiT=setTimeout(hiHide,260)}
+    if(i>0)hiT=setTimeout(del,48);else hiT=setTimeout(hiEnd,260)}
   hiT=setTimeout(typ,520)}
 function vis(){
   var show=onHome();
   fab.classList.toggle('on',show);
-  /* gelembung "Tanya Bili 👋": muncul ~6,5 detik setiap kali Beranda tampil, lalu hilang sendiri */
-  if(show&&!hiPrev&&!S.open&&!tip.classList.contains('show')){hiPlay()}
+  /* gelembung "Tanya Bili 👋": muncul berulang (ketik, tahan, hapus, jeda 5 detik) selama Beranda tampil dan panel tertutup */
+  if(show&&!S.open&&!hiT&&!tip.classList.contains('show')){hiPlay()}
   if(!show||S.open)hiHide();
   hiPrev=show;
   if(!show&&S.open)closePanel()}
 setInterval(vis,400);vis();
 document.addEventListener('click',function(){setTimeout(vis,60)},true);
+lvLang.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button[data-rl]'):null;if(!b)return;
+  RL=b.getAttribute('data-rl');lsSet('bili_rl',RL);drawRL();
+  if(L.on&&L.state==='listen'){L.my++;try{if(L.rec){L.rec.onend=null;L.rec.onerror=null;L.rec.abort()}}catch(x){}L.rec=null;liveListen()}});
 /* ============ MULAI ============ */
 S.msgs=loadLocal();if(!S.msgs.length)S.msgs=[WELCOME];
 renderAll();drawAcc();drawVoice();drawQuota();
