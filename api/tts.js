@@ -7,6 +7,7 @@
      GEMINI_TTS_VOICE   nama suara (bawaan: Orus = pria, tegas). Pria lain: Alnilam (tegas),
                         Charon / Rasalgethi (informatif), Iapetus (jernih), Algenib (berat)
      ALLOWED_ORIGINS    sama dengan api/ai.js
+     UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN  sama dengan api/ai.js (pembatas permanen, lihat lib/limiter.js)
    PENTING: pembuatan suara bisa makan 5-12 detik. Kalau fungsi Vercel dibatasi 10 detik,
    Gemini tetap sukses (tercatat 200 di AI Studio) tetapi jawabannya tak sempat sampai ke
    browser. Naikkan batasnya lewat vercel.json:
@@ -14,6 +15,8 @@
    Cek cepat setelah deploy: buka https://aslbworks.vercel.app/api/tts di browser.
    Muncul {"error":"method"} = file sudah aktif. Muncul 404 = file belum ter-deploy.
    ===================================================================== */
+const { createLimiter } = require('../lib/limiter');
+
 const VOICE = process.env.GEMINI_TTS_VOICE || 'Orus';
 const STYLE = 'firm, confident and professional, at a steady natural pace';
 const MODELS = (process.env.GEMINI_TTS_MODEL ? [process.env.GEMINI_TTS_MODEL] : [])
@@ -27,18 +30,15 @@ const DEFAULT_ORIGINS = [
   'https://aslbworks.vercel.app'
 ];
 
-/* pembatas sederhana per IP (rem tambahan; rem utama tetap kuota gratis Google) */
-const hits = new Map();
-function limited(ip) {
-  const now = Date.now();
-  const a = (hits.get(ip) || []).filter((t) => now - t < 86400000);
-  if (a.length >= 150) return true; // maks. 150 potongan suara per IP per hari
-  if (a.filter((t) => now - t < 60000).length >= 20) return true; // maks. 20 per menit
-  a.push(now);
-  hits.set(ip, a);
-  if (hits.size > 500) hits.clear();
-  return false;
-}
+/* pengaman di server: batas per IP + TOTAL semua pengunjung per hari (permanen lewat Upstash; lihat lib/limiter.js).
+   Saat total harian terpakai >=60% jatah per-IP dipangkas jadi 80, >=85% jadi 40 (sama dengan batas harian di bili.js). */
+const limiter = createLimiter({
+  name: 'tts',
+  perMinute: 20, /* potongan suara per IP per menit */
+  perDay: 150, /* potongan suara per IP per hari */
+  globalPerDay: 1500, /* TOTAL potongan suara semua pengunjung per hari */
+  tight: [[0.6, 80], [0.85, 40]]
+});
 
 /* satu kali panggilan ke Gemini TTS 3.8 (Interactions API). Teks dibacakan apa adanya. */
 async function synth(model, key, text) {
@@ -65,7 +65,7 @@ async function synth(model, key, text) {
     });
     if (!r.ok) {
       const errText = await r.text().catch(() => '');
-      return { status: r.status, detail: errText.slice(0, 120) };
+      return { status: r.status, detail: errText.slice(0, 120), daily: /PerDay|per day|daily/i.test(errText) };
     }
     const j = await r.json();
     let data = '';
@@ -133,9 +133,6 @@ module.exports = async (req, res) => {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   if (!key) return res.status(500).json({ error: 'config' });
 
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
-  if (limited(ip)) return res.status(429).json({ error: 'ratelimit' });
-
   let b = req.body;
   if (typeof b === 'string') {
     try { b = JSON.parse(b); } catch (e) { b = {}; }
@@ -143,18 +140,33 @@ module.exports = async (req, res) => {
   const text = String((b && b.text) || '').trim().slice(0, 400);
   if (!text) return res.status(400).json({ error: 'empty' });
 
+  const g = await limiter.check(req);
+  if (!g.ok) {
+    /* 'quota_day' / 'ratelimit_day' memuat kata "day": bili.js lalu mematikan suara Gemini sampai jam reset;
+       'ratelimit' = jeda singkat */
+    if (g.reason === 'quota') return res.status(429).json({ error: 'quota_day' });
+    return res.status(429).json({ error: g.scope === 'day' ? 'ratelimit_day' : 'ratelimit', scope: g.scope });
+  }
+
   let last = 0;
   let lastModel = '';
   let lastDetail = '';
+  let lastDaily = false;
   for (const model of MODELS) {
     const out = await synth(model, key, text);
     if (out.data) return res.status(200).json({ audio: toPcmBase64(out.data), rate: 24000, model });
     last = out.status;
     lastModel = model;
     lastDetail = out.detail || '';
+    lastDaily = !!out.daily;
     /* model tidak ada / ditolak / kuota habis -> coba model berikutnya; selain itu berhenti */
     if (![400, 403, 404, 429].includes(last)) break;
   }
-  if (last === 429) return res.status(429).json({ error: 'quota', model: lastModel });
+  if (last === 429) {
+    if (lastDaily) limiter.quotaOff(); /* jatah harian Google habis: berhenti menembak Gemini sampai reset */
+    else limiter.quotaCool();
+    return res.status(429).json({ error: lastDaily ? 'quota_day' : 'quota', model: lastModel });
+  }
+  limiter.refund(g.ticket); /* gangguan, bukan kuota: jatah dikembalikan */
   return res.status(502).json({ error: 'upstream', status: last, model: lastModel, detail: lastDetail });
 };

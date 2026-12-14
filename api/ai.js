@@ -9,7 +9,11 @@
  *   ALLOWED_ORIGINS   (opsional) alamat web yang boleh memanggil, pisah koma.
  *                     Kalau kosong, dipakai daftar bawaan di bawah.
  *   GEMINI_MODEL      (opsional) ganti nama model tanpa edit kode.
+ *   UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN  (disarankan) database kecil untuk pembatas
+ *                     PERMANEN (lihat lib/limiter.js). Tanpa ini, pembatas pakai memori saja.
  */
+
+const { createLimiter } = require("../lib/limiter");
 
 const MODEL_DEFAULT = "gemini-3.5-flash-lite"; // model gratis (free tier)
 const DEFAULT_ORIGINS = [
@@ -30,6 +34,14 @@ const MAX_OUT_TOKENS_VOICE = 700;
 const PER_MINUTE = 5; // per IP per menit
 const PER_DAY = 40; // per IP per hari
 const GLOBAL_PER_DAY = 600; // TOTAL semua pengunjung per hari
+// Saat total harian terpakai >=60% jatah per-IP dipangkas jadi 20, >=85% jadi 10 (bagi rata)
+const limiter = createLimiter({
+  name: "ai",
+  perMinute: PER_MINUTE,
+  perDay: PER_DAY,
+  globalPerDay: GLOBAL_PER_DAY,
+  tight: [[0.6, 20], [0.85, 10]],
+});
 
 const GO_VALUES = ["none", "home", "profil", "riwayat", "keahlian", "proyek", "penghargaan", "kontak", "cv", "bahasa", "suara", "tur", "beli", "video"];
 const INTENTS = ["nav", "own", "general", "chat"];
@@ -73,30 +85,6 @@ ATURAN ISI JAWABAN ("reply"):
 10. Jangan mengaku manusia. Kamu AI bernama Bili. Kamu BISA bersuara (tombol speaker membacakan jawaban, tombol gelombang membuka mode suara), jangan pernah bilang tidak punya suara.
 
 Keluaranmu HARUS berupa satu objek JSON: {"intent": "...", "go": "...", "reply": "..."} tanpa teks lain.`;
-
-// Pembatas sederhana di memori server (gratis, tanpa database).
-// Catatan: tiap instance Vercel punya memori sendiri & bisa mulai ulang, jadi ini "rem tambahan".
-// Rem utamanya: batas di browser + kuota gratis Google (jangan aktifkan billing).
-const hits = new Map();
-function hit(key, max, ttlMs) {
-  const now = Date.now();
-  if (hits.size > 5000) for (const [k, v] of hits) if (v.exp < now) hits.delete(k);
-  let e = hits.get(key);
-  if (!e || e.exp < now) e = { n: 0, exp: now + ttlMs };
-  if (e.n >= max) return true;
-  e.n++;
-  hits.set(key, e);
-  return false;
-}
-function limited(ip) {
-  const now = Date.now();
-  const day = Math.floor(now / 86400000);
-  // per-IP dicek dulu; hitungan global paling akhir supaya permintaan yang sudah ditolak tidak menguras jatah semua pengunjung
-  if (hit("m:" + ip + ":" + Math.floor(now / 60000), PER_MINUTE, 70000)) return "minute";
-  if (hit("d:" + ip + ":" + day, PER_DAY, 90000000)) return "day";
-  if (hit("g:" + day, GLOBAL_PER_DAY, 90000000)) return "day";
-  return null;
-}
 
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin || "";
@@ -146,10 +134,9 @@ module.exports = async function handler(req, res) {
   const ctx = String(body.ctx || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").slice(0, MAX_CTX);
   const hint = String(body.hint || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").slice(0, MAX_HINT);
 
-  // ---- pembatas ----
-  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "x").split(",")[0].trim();
-  const lim = limited(ip);
-  if (lim) return json(429, { error: "ratelimit", scope: lim });
+  // ---- pembatas (per IP + total harian, permanen lewat Upstash; lihat lib/limiter.js) ----
+  const g = await limiter.check(req);
+  if (!g.ok) return json(429, g.reason === "quota" ? { error: "quota_day" } : { error: "ratelimit", scope: g.scope });
 
   const voice = body.voice === true;
   const model = process.env.GEMINI_MODEL || MODEL_DEFAULT;
@@ -191,6 +178,7 @@ module.exports = async function handler(req, res) {
     r = await call(true);
     if (r.status === 400) r = await call(false);
   } catch (e) {
+    limiter.refund(g.ticket);
     return json(502, { error: "busy" });
   }
 
@@ -198,8 +186,11 @@ module.exports = async function handler(req, res) {
     const t = await r.text().catch(() => "");
     if (r.status === 429) {
       const daily = /PerDay|per day|daily/i.test(t);
+      if (daily) limiter.quotaOff(); // jatah harian Google habis: berhenti menembak Gemini sampai reset
+      else limiter.quotaCool(); // jatah per-menit penuh: rehat sebentar
       return json(429, { error: daily ? "quota_day" : "quota_min" });
     }
+    limiter.refund(g.ticket); // gangguan, bukan kuota: jatah dikembalikan
     if ([400, 401, 403, 404].includes(r.status)) return json(502, { error: "config" });
     return json(502, { error: "busy" });
   }
