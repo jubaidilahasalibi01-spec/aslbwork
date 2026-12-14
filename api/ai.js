@@ -168,47 +168,80 @@ module.exports = async function handler(req, res) {
     propertyOrdering: ["intent", "go", "reply"],
   };
 
-  const call = (withSchema) =>
-    fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: sys }] },
-        contents,
-        generationConfig: Object.assign(
-          { maxOutputTokens: voice ? MAX_OUT_TOKENS_VOICE : MAX_OUT_TOKENS, temperature: 0.5, responseMimeType: "application/json" },
-          withSchema ? { responseSchema: schema } : {}
-        ),
-      }),
-    });
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+  const THINK = process.env.GEMINI_THINKING === "off" ? null : { thinkingLevel: "minimal" }; // jawaban obrolan tidak perlu "berpikir" lama; kalau model menolak, otomatis dilepas
+  const sleep = (ms) => new Promise((rs) => setTimeout(rs, ms));
 
-  // ---- panggil Gemini (kalau model menolak skema JSON, ulangi sekali tanpa skema) ----
-  let r;
-  try {
-    r = await call(true);
-    if (r.status === 400) r = await call(false);
-  } catch (e) {
-    limiter.refund(g.ticket);
-    return json(502, { error: "busy" });
+  // satu kali panggilan ke Gemini (maks 14 detik)
+  const callOnce = async (withSchema, withThink, boost) => {
+    const ac = new AbortController();
+    const tm = setTimeout(() => ac.abort(), 14000);
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sys }] },
+          contents,
+          generationConfig: Object.assign(
+            { maxOutputTokens: Math.min(2048, (voice ? MAX_OUT_TOKENS_VOICE : MAX_OUT_TOKENS) * boost), temperature: 0.5, responseMimeType: "application/json" },
+            withSchema ? { responseSchema: schema } : {},
+            withThink && THINK ? { thinkingConfig: THINK } : {}
+          ),
+        }),
+        signal: ac.signal,
+      });
+      const txt = await r.text().catch(() => "");
+      return { status: r.status, ok: r.ok, txt };
+    } finally {
+      clearTimeout(tm);
+    }
+  };
+
+  // ---- panggil Gemini: coba ulang otomatis kalau Gemini sedang sibuk (503), jawaban kosong, atau jaringan putus sesaat ----
+  // 400 = model menolak skema JSON / pengaturan berpikir -> turun satu tingkat tanpa menghabiskan percobaan
+  const variants = [[true, true], [true, false], [false, false]];
+  const t0 = Date.now();
+  let vi = 0, attempts = 0, boost = 1, gr = null, raw = "", code = "";
+  while (attempts < 3 && Date.now() - t0 < 24000) {
+    try {
+      gr = await callOnce(variants[vi][0], variants[vi][1], boost);
+    } catch (e) {
+      gr = null;
+    }
+    if (gr && gr.status === 400 && vi < variants.length - 1) { vi++; continue; }
+    attempts++;
+    if (gr && gr.ok) {
+      let data = null;
+      try { data = JSON.parse(gr.txt); } catch (e) { /* abaikan */ }
+      const cand = data && data.candidates && data.candidates[0];
+      const parts = cand && cand.content && cand.content.parts;
+      raw = (parts || []).filter((p) => p && !p.thought).map((p) => p.text || "").join("").trim();
+      if (raw) break;
+      const why = (cand && cand.finishReason) || (data && data.promptFeedback && data.promptFeedback.blockReason) || "?";
+      code = "empty:" + why;
+      if (/SAFETY|PROHIBITED|BLOCKLIST|RECITATION|SPII/i.test(why)) break; // ditolak kebijakan, percuma diulang
+      if (why === "MAX_TOKENS") boost = 2; // jatah token habis -> naikkan
+    } else if (gr && (gr.status === 429 || [400, 401, 403, 404].includes(gr.status))) {
+      break;
+    } else {
+      code = gr ? String(gr.status) : "net";
+    }
+    if (attempts < 3) await sleep(600 * attempts);
   }
 
-  if (!r.ok) {
-    const t = await r.text().catch(() => "");
-    if (r.status === 429) {
-      const daily = /PerDay|per day|daily/i.test(t);
+  if (!raw) {
+    if (gr && gr.status === 429) {
+      const daily = /PerDay|per day|daily/i.test(gr.txt || "");
       if (daily) limiter.quotaOff(); // jatah harian Google habis: berhenti menembak Gemini sampai reset
       else limiter.quotaCool(); // jatah per-menit penuh: rehat sebentar
       return json(429, { error: daily ? "quota_day" : "quota_min" });
     }
     limiter.refund(g.ticket); // gangguan, bukan kuota: jatah dikembalikan
-    if ([400, 401, 403, 404].includes(r.status)) return json(502, { error: "config" });
-    return json(502, { error: "busy" });
+    const st = gr ? gr.status : 0;
+    if ([400, 401, 403, 404].includes(st)) return json(502, { error: "config", code: String(st) });
+    return json(502, { error: "busy", code: code || (st ? String(st) : "net") });
   }
-
-  const data = await r.json().catch(() => null);
-  const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
-  const raw = (parts || []).map((p) => p.text || "").join("").trim();
-  if (!raw) return json(502, { error: "empty" });
 
   let text = raw;
   let intent = "general";
