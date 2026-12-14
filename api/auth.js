@@ -352,7 +352,10 @@ module.exports = async function handler(req, res) {
     if (a === 'rst') {
       const email = normEmail(b.email);
       const u = await userByEmail(email);
-      if (u && !u.disabled) { try { await sendCode(u.uid, email, 'rst'); } catch (e) { console.error('rst send:', e && e.message); } }
+      /* Email tidak terdaftar / akun nonaktif / kena batas kirim -> tetap balas "ok" (agar email orang tidak bisa ditebak).
+         Tapi kalau pengiriman email GAGAL (mis. sandi aplikasi Gmail salah), jangan pura-pura berhasil: biarkan error naik
+         supaya pengguna melihat pesan gagal dan kamu bisa cek /api/auth?test=1 */
+      if (u && !u.disabled) { await sendCode(u.uid, email, 'rst'); }
       return res.status(200).json({ ok: true, cool: COOL / 1000 });
     }
 
