@@ -20,6 +20,8 @@ var MAX_LEN=300;          /* panjang maksimal satu pertanyaan */
 var AI_PER_HOUR=12;       /* batas tanya AI per jam (per pengunjung) */
 var AI_PER_DAY=30;        /* batas tanya AI per hari (per pengunjung) */
 var LIVE_MAX_TURNS=6;     /* batas giliran bicara dalam satu sesi mode suara */
+var TAGLINE='Web • TJKT'; /* label di jawaban "Siapa Salibi" (sama seperti di asworks.web.app) */
+var TTS_API='https://aslbworks.vercel.app/api/tts'; /* suara pria natural (Gemini TTS) — file api/tts.js di Vercel */
 
 /* ============ UTIL ============ */
 function $(r,s){return r.querySelector(s)}
@@ -80,7 +82,7 @@ function loadLocal(){try{var o=JSON.parse(lsGet(LS_KEY)||'null');return normList
 /* ============ KONTEKS UNTUK AI (dari data web yang sedang tampil) ============ */
 function buildCtx(){
   var d=dd(),L=[],pj=(d.projects||[]);
-  L.push('Pemilik: '+(d.name||'Jubaidilah Asalibi')+' (dipanggil Salibi). '+(d.tagline||''));
+  L.push('Pemilik: '+(d.name||'Jubaidilah Asalibi')+' (dipanggil Salibi). '+TAGLINE);
   if(d.bio)L.push('Bio: '+d.bio);
   if(d.status)L.push('Status: '+d.status);
   if(d.school)L.push('Sekolah: '+d.school+' | Jurusan: '+(d.major||'')+' | '+(d.grade||''));
@@ -109,7 +111,7 @@ var INTENTS=[
  a:function(){return 'Aku **Bili**, assistant di web portofolio ini 🤖\nSoal web ini kujawab langsung dari isi web (gratis & cepat). Kalau pertanyaanmu di luar web ini, aku tanyakan ke Google Gemini, lalu kusampaikan lagi ke kamu dengan jelas. Aku juga bisa diajak ngobrol pakai suara: tekan tombol gelombang 🎙️ di kolom tulis, lalu bicara langsung denganku. Ikon speaker di atas untuk menyalakan/mematikan suara jawabanku 🔊'}},
 {id:'who',kw:[['siapa salibi',5],['siapa jubaidilah',5],['siapa pemilik',4],['siapa pemilik web',5],['siapa dia',3],['tentang salibi',4],['profil',3],['perkenalan',3],['kenalan',3],['pemilik',2],['salibi',2],['jubaidilah',2],['asalibi',2]],
  a:function(){var d=dd(),o=[];
-  o.push('**'+(d.name||'Jubaidilah Asalibi')+'** (Salibi) — '+(d.tagline||'Web Developer'));
+  o.push('**'+(d.name||'Jubaidilah Asalibi')+'** (Salibi) — '+TAGLINE);
   if(d.bio)o.push(d.bio);
   if(d.school)o.push('🎓 '+d.school+(d.major?' • '+d.major:'')+(d.grade?' • '+d.grade:''));
   if(d.location)o.push('📍 '+d.location);
@@ -277,22 +279,20 @@ var CSS=`
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .w{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:#eef4ff;--a:#4b8cff;--b:#7d7dee;--c:#5fd0ff;--i:#e8f0ff;--t2:#c6d3f2;--t3:#8fa0cf;--ln:rgba(120,160,255,.3)}
 .hx{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
-.fab{position:fixed;right:0;top:56%;transform:translateY(-50%);z-index:64;width:46px;height:134px;padding:0;margin:0;border:1.5px solid var(--ln);border-right:0;border-radius:20px 0 0 20px;cursor:pointer;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,rgba(20,38,96,.97),rgba(6,12,36,.98));color:#fff;box-shadow:-6px 8px 22px rgba(0,0,0,.5),0 0 18px rgba(75,140,255,.45);transition:opacity .25s,transform .25s}
-.fab.on{display:flex}.fab.hide{opacity:0;pointer-events:none;transform:translate(34px,-50%)}.fab:active{transform:translate(-2px,-50%)}
-.fab .fi{width:26px;height:26px;display:flex;align-items:center;justify-content:center}.fab .fi svg{width:100%;height:100%;overflow:visible}
-.fab .fl{writing-mode:vertical-rl;transform:rotate(180deg);font:800 11px "Space Grotesk",system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#d6e4ff}
+.fab{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));z-index:64;width:62px;height:62px;padding:0;border:0;background:none;cursor:pointer;display:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(75,140,255,.55));animation:flo 4.6s ease-in-out infinite;transition:opacity .25s,transform .25s}
+.fab.on{display:block}.fab.hide{opacity:0;pointer-events:none;transform:scale(.6)}.fab:active{transform:scale(.94)}
 .ring{position:absolute;inset:0;overflow:hidden;background:#060b1f}
 .spin{position:absolute;left:-30%;top:-30%;width:160%;height:160%;background:conic-gradient(from 0deg,var(--a),transparent 28%,var(--c) 52%,#fff 74%,var(--a));animation:rot 5.5s linear infinite}
 .core{position:absolute;inset:3px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 22%,#1f4aa8,#050a1c 72%)}
 .core svg{width:56%;height:56%;overflow:visible}
 .st1{animation:tw 2.8s ease-in-out infinite;transform-origin:12px 12px}.st2{animation:tw 2.8s ease-in-out .9s infinite;transform-origin:19px 5px}
-.ai{position:absolute;right:-1px;bottom:3px;font:800 9px/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:.06em;color:#fff;padding:3px 5px;border-radius:7px;background:linear-gradient(135deg,var(--a),var(--b));border:1.5px solid #050a1c}
+.ai{position:absolute;left:50%;right:auto;transform:translateX(-50%);bottom:-11px;white-space:nowrap;font:800 8px/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;padding:3px 7px;border-radius:8px;background:linear-gradient(135deg,var(--a),var(--b));border:1.5px solid #050a1c}
 .pulse{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(75,140,255,.38),transparent 68%);animation:pu 3.2s ease-out infinite;pointer-events:none;z-index:-1}
-.tip{position:fixed;right:56px;top:56%;transform:translate(10px,-50%);z-index:64;padding:9px 14px;border-radius:14px;font-size:12.5px;font-weight:600;color:var(--i);background:rgba(6,11,32,.94);border:1px solid var(--ln);box-shadow:0 8px 24px -8px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.3s}
-.tip.show{opacity:1;transform:translate(0,-50%)}
-.scrim{position:fixed;inset:0;z-index:65;background:rgba(2,5,16,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}.scrim.on{opacity:1;visibility:visible;transition:opacity .3s}
-.panel{position:fixed;right:0;top:0;bottom:0;width:min(440px,100vw);height:100vh;height:100dvh;z-index:66;display:flex;flex-direction:row;overflow:hidden;border-radius:22px 0 0 22px;border:1.5px solid var(--ln);border-right:0;background:linear-gradient(180deg,rgba(7,15,46,.99),rgba(4,9,28,.99));box-shadow:-18px 0 50px -12px rgba(0,0,0,.7),0 0 30px rgba(75,140,255,.18);visibility:hidden;transform:translateX(106%);transition:transform .34s cubic-bezier(.2,.9,.3,1),visibility 0s .34s}
-.panel.open{visibility:visible;transform:none;transition:transform .34s cubic-bezier(.2,.9,.3,1)}
+.tip{position:fixed;right:calc(max(14px,env(safe-area-inset-right)) + 72px);bottom:max(34px,calc(env(safe-area-inset-bottom) + 28px));z-index:64;padding:9px 14px;border-radius:14px;font-size:12.5px;font-weight:600;color:var(--i);background:rgba(6,11,32,.88);border:1px solid var(--ln);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px -8px rgba(0,0,0,.6);opacity:0;transform:translateX(8px);pointer-events:none;transition:.35s;white-space:nowrap}
+.tip.show{opacity:1;transform:none}
+.scrim{display:none!important}
+.panel{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(400px,calc(100vw - 20px));height:min(660px,calc(100vh - 70px));height:min(660px,calc(100dvh - 70px));z-index:66;display:none;flex-direction:row;overflow:hidden;border-radius:26px;border:1.5px solid var(--ln);background:linear-gradient(180deg,rgba(7,15,46,.97),rgba(4,9,28,.98));backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 26px 64px -18px rgba(0,0,0,.8),0 0 40px rgba(75,140,255,.22)}
+.panel.open{display:flex;animation:pop .3s cubic-bezier(.2,.9,.3,1.15)}
 .main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 .dash{position:absolute;left:0;top:0;bottom:0;width:min(284px,82%);z-index:9;display:none;flex-direction:column;background:linear-gradient(180deg,#071448,#040a26);border-right:1px solid var(--ln);transform:translateX(-104%);transition:transform .28s cubic-bezier(.2,.9,.3,1)}
 .panel.lg .dash{display:flex}.panel.lg.dsh .dash{transform:none;box-shadow:12px 0 30px -10px rgba(0,0,0,.6)}
@@ -308,7 +308,6 @@ var CSS=`
 .de{padding:18px 14px;font-size:11.5px;line-height:1.5;color:var(--t3);text-align:center}
 .df{padding:10px 14px 14px;border-top:1px solid rgba(120,160,255,.14);font-size:10.5px;color:var(--t3)}
 .panel:not(.lg) #bMenu{display:none}
-@media (min-width:760px){.panel{width:min(780px,94vw)}.panel.lg .dash{position:relative;transform:none;width:268px;flex:none;box-shadow:none}.panel.lg #bMenu,.panel.lg .dscrim{display:none!important}}
 .cov{position:relative;flex:none;padding:13px 12px 10px 14px;overflow:hidden;background:radial-gradient(120% 150% at 0% 0%,rgba(59,130,246,.42),transparent 58%),radial-gradient(90% 130% at 100% 100%,rgba(95,208,255,.22),transparent 62%),linear-gradient(180deg,#071448,#050b2a)}
 .cov:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#3b82f6 30%,#5fd0ff 70%,transparent);box-shadow:0 0 14px rgba(75,140,255,.85)}
 .top{position:relative;display:flex;align-items:center;gap:10px}
@@ -408,7 +407,7 @@ var IC_WAVE='<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20
 var IC_SEND='<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 var IC_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 var HTML='<div class="w">'+
- '<button class="fab" id="fab" type="button" aria-label="Buka Bili Assistant"><span class="fi">'+STAR()+'</span><span class="fl">Assistant</span></button>'+
+ '<button class="fab" id="fab" type="button" aria-label="Buka Bili Assistant"><span class="pulse"></span><span class="hx ring"><span class="spin"></span></span><span class="hx core">'+STAR()+'</span><span class="ai">Assistant</span></button>'+
  '<div class="tip" id="tip">Tanya Bili ✨</div>'+
  '<div class="scrim" id="scrim"></div>'+
  '<section class="panel" id="panel" role="dialog" aria-label="Bili Assistant">'+
@@ -538,7 +537,7 @@ function cleanSpeech(t,en){
   return String(t||'').replace(/\*\*/g,'')
     .replace(/https?:\/\/\S+/g,en?'link':'tautan')
     .replace(/US\$\s*([\d.,]+)/gi,en?'$1 US dollars':'$1 dolar Amerika')
-    .replace(/☰/g,'menu').replace(/→/g,', ').replace(/[•·]/g,'. ').replace(/&/g,en?' and ':' dan ')
+    .replace(/\bTJKT\b/gi,'T J K T').replace(/☰/g,'menu').replace(/→/g,', ').replace(/[•·]/g,'. ').replace(/&/g,en?' and ':' dan ')
     .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]/gu,'')
     .replace(/\s*\n+\s*/g,'. ').replace(/([.!?])\s*\.+/g,'$1').replace(/\.{2,}/g,'.').replace(/\s{2,}/g,' ').trim()}
 function chunks(t){
@@ -547,25 +546,73 @@ function chunks(t){
   if(cur.trim())out.push(cur.trim());
   return out}
 function setSp(b){try{panel.classList.toggle('sp',!!b)}catch(e){}}
-function stopSpeak(){V.id++;try{if(V.ok&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel()}catch(e){}setSp(false)}
-/* done dipanggil saat selesai bicara (atau jika tidak bisa bicara) */
-function speak(raw,done){
-  function fin(){if(done){var d=done;done=null;try{d()}catch(e){}}}
-  if(!V.ok){fin();return}
-  stopSpeak();
-  var en=isEN(raw),t=cleanSpeech(raw,en);if(!t){fin();return}
-  var lang=en?'en-US':'id-ID',vo=pickVoice(lang),q=chunks(t),my=++V.id,i=0;
+function stopSpeak(){V.id++;try{if(V.ac)V.ac.abort()}catch(e){}try{if(AU)AU.pause()}catch(e){}try{if(V.ok&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel()}catch(e){}setSp(false)}
+/* ---- SUARA UTAMA: pria natural & tegas (Gemini TTS lewat api/tts.js). Kalau gagal -> suara bawaan browser ---- */
+var AU=null,ttsDown=0;
+var SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function auEl(){if(!AU){AU=new Audio();AU.preload='auto'}return AU}
+function pcmToWav(b64,rate){
+  var bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf),i;
+  function ws(o,t){for(var k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))}
+  ws(0,'RIFF');v.setUint32(4,36+n,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n,true);
+  var u=new Uint8Array(buf);for(i=0;i<n;i++)u[44+i]=bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))}
+async function ttsFetch(text,lang,sig){
+  var r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,lang:lang}),signal:sig});
+  if(!r.ok)throw new Error('tts '+r.status);
+  var j=await r.json();if(!j||!j.audio)throw new Error('tts empty');
+  return pcmToWav(j.audio,+j.rate||24000)}
+function ttsChunks(t){
+  var s=t.match(/[^.!?]+[.!?]*\s*/g)||[t],out=[],cur='';
+  s.forEach(function(x){if(cur&&(cur+x).length>260){out.push(cur.trim());cur=x}else cur+=x});
+  if(cur.trim())out.push(cur.trim());
+  return out.slice(0,3)}
+function playUrl(u){return new Promise(function(res){var a=auEl();a.onended=function(){res('end')};a.onerror=function(){res('err')};a.src=u;var p=a.play();if(p&&p.catch)p.catch(function(){res('blocked')})})}
+async function cloudSpeak(t,lang,my){
+  var q=ttsChunks(t),ac=new AbortController(),started=false,i=0;V.ac=ac;
+  function get(x){var tm=setTimeout(function(){ac.abort()},20000);return ttsFetch(x,lang,ac.signal).finally(function(){clearTimeout(tm)})}
+  var next=get(q[0]);next.catch(function(){});
+  try{
+    while(i<q.length){
+      var u=await next;
+      if(my!==V.id){URL.revokeObjectURL(u);return'stop'}
+      if(i+1<q.length){next=get(q[i+1]);next.catch(function(){})}
+      var r=await playUrl(u);URL.revokeObjectURL(u);
+      if(my!==V.id)return'stop';
+      if(r!=='end')return started?'done':'fail';
+      started=true;i++}
+    return'done'
+  }catch(e){if(my!==V.id)return'stop';return started?'done':'fail'}}
+/* cadangan: suara bawaan browser (dipakai kalau suara utama sedang tidak bisa) */
+function browserSpeak(t,lang,my,fin){
+  if(!V.ok){setSp(false);fin();return}
+  var vo=pickVoice(lang),q=chunks(t),i=0;
   function next(){
     if(my!==V.id)return;
     if(i>=q.length){setSp(false);fin();return}
     var u=new SpeechSynthesisUtterance(q[i++]);
-    u.lang=lang;if(vo)u.voice=vo;var ml=isMaleVoice(vo);u.rate=ml?1.04:1.0;u.pitch=ml?0.9:0.55;u.volume=1;
+    u.lang=lang;if(vo)u.voice=vo;var ml=isMaleVoice(vo);u.rate=ml?1.0:0.97;u.pitch=ml?0.95:0.75;u.volume=1;
     u.onend=next;u.onerror=function(){if(my===V.id){setSp(false);fin()}};
     try{speechSynthesis.speak(u)}catch(e){setSp(false);fin()}}
-  setSp(true);
   next()}
+/* done dipanggil saat selesai bicara (atau jika tidak bisa bicara) */
+function speak(raw,done){
+  function fin(){if(done){var d=done;done=null;try{d()}catch(e){}}}
+  if(!V.ok&&Date.now()<ttsDown){fin();return}
+  stopSpeak();
+  var en=isEN(raw),t=cleanSpeech(raw,en);if(!t){fin();return}
+  var lang=en?'en-US':'id-ID',my=++V.id;
+  setSp(true);
+  if(Date.now()<ttsDown){browserSpeak(t,lang,my,fin);return}
+  cloudSpeak(t,lang,my).then(function(r){
+    if(my!==V.id)return;
+    if(r==='fail'){ttsDown=Date.now()+120000;browserSpeak(t,lang,my,fin);return}
+    setSp(false);fin()})}
 function unlockVoice(){
-  if(!V.ok||V.unl)return;V.unl=1;
+  if(V.unl)return;V.unl=1;
+  try{var a=auEl();a.src=SILENT;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+  if(!V.ok)return;
   try{var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 function voiceSay(m){if(V.ok&&V.on&&S.open&&!L.on&&m&&m.s!=='e')speak(m.t)}
 function drawVoice(){
