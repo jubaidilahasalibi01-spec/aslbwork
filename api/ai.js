@@ -24,8 +24,8 @@ const MAX_BODY_BYTES = 24 * 1024;
 const MAX_TURNS = 6;
 const MAX_TEXT = 500;
 const MAX_CTX = 2600;
-const MAX_OUT_TOKENS = 500;
-const MAX_OUT_TOKENS_VOICE = 260;
+const MAX_OUT_TOKENS = 900;
+const MAX_OUT_TOKENS_VOICE = 600;
 const PER_MINUTE = 5; // per IP per menit
 const PER_DAY = 40; // per IP per hari
 const GLOBAL_PER_DAY = 600; // TOTAL semua pengunjung per hari
@@ -63,9 +63,10 @@ function hit(key, max, ttlMs) {
 function limited(ip) {
   const now = Date.now();
   const day = Math.floor(now / 86400000);
-  if (hit("g:" + day, GLOBAL_PER_DAY, 90000000)) return "day";
+  // per-IP dicek dulu; hitungan global paling akhir supaya permintaan yang sudah ditolak tidak menguras jatah semua pengunjung
   if (hit("m:" + ip + ":" + Math.floor(now / 60000), PER_MINUTE, 70000)) return "minute";
   if (hit("d:" + ip + ":" + day, PER_DAY, 90000000)) return "day";
+  if (hit("g:" + day, GLOBAL_PER_DAY, 90000000)) return "day";
   return null;
 }
 
