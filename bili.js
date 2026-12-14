@@ -24,7 +24,8 @@ var TTS_PER_HOUR=16;      /* batas pemakaian suara Gemini per jam (per pengunjun
 var TTS_PER_DAY=40;       /* batas pemakaian suara Gemini per hari (per pengunjung) */
 var AI_ENABLED=true;      /* false = AI Gemini dimatikan total (jawaban cepat tetap jalan) — saklar darurat */
 var AUTO_READ=false;      /* false = jawaban hasil KETIK tidak dibacakan otomatis. Suara hanya di mode suara (tombol gelombang) dan saat ikon speaker di bawah jawaban diketuk */
-var CLOUD_ONLY=true;      /* true = suara jawaban HANYA dari Gemini (suara bawaan browser tidak dipakai sama sekali); false = kalau Gemini gagal, pakai suara browser */
+var TTS_MAX_CHARS=380;    /* panjang maksimal teks yang dibacakan per jawaban (1 permintaan Gemini). Server membatasi 400 */
+var CLOUD_ONLY=false;     /* false = Gemini selalu dicoba PERTAMA; hanya kalau jatah/gangguan Gemini, dipakai suara pria bawaan browser sebagai cadangan, lalu otomatis kembali ke Gemini begitu jatahnya pulih. true = hanya Gemini */
 var CLOUD_VOICE=true;     /* false = suara jawaban pakai suara bawaan browser saja (tanpa Gemini TTS) */
 var LIVE_MAX_TURNS=6;     /* batas giliran bicara dalam satu sesi mode suara */
 var TAGLINE='Web • TJKT'; /* label di jawaban "Siapa Salibi" (sama seperti di asworks.web.app) */
@@ -362,7 +363,7 @@ function ttsHourN(){var now=Date.now(),a=[];try{a=JSON.parse(lsGet(LS_TTS)||'[]'
 function ttsDayN(){var o=null;try{o=JSON.parse(lsGet(LS_TTSDAY)||'null')}catch(e){}return(o&&o.d===todayKey())?o.n:0}
 function ttsAllowed(n){n=n||1;if(!CLOUD_VOICE)return false;if(brkOn(LS_TTSOFF))return false;return ttsHourN().length+n<=TTS_PER_HOUR&&ttsDayN()+n<=TTS_PER_DAY}
 function ttsSpend(){var a=ttsHourN();a.push(Date.now());lsSet(LS_TTS,JSON.stringify(a));lsSet(LS_TTSDAY,JSON.stringify({d:todayKey(),n:ttsDayN()+1}))}
-function ttsTrip(code){var cap=resetInfo().ts,u=brkTrip(LS_TTSOFF,15*60000,cap);if(/day|daily|harian/i.test(String(code||''))){var o=brkGet(LS_TTSOFF);lsSet(LS_TTSOFF,JSON.stringify({u:cap,n:o.n,t:Date.now()}))}}
+function ttsTrip(code){var cap=resetInfo().ts,u=brkTrip(LS_TTSOFF,30000,cap);if(/day|daily|harian/i.test(String(code||''))){var o=brkGet(LS_TTSOFF);lsSet(LS_TTSOFF,JSON.stringify({u:cap,n:o.n,t:Date.now()}))}}
 var warmAt=0;
 function warmAI(){if(Date.now()-warmAt<240000)return;warmAt=Date.now();try{fetch(BILI_API,{method:'OPTIONS',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}
   if(CLOUD_VOICE){try{fetch(TTS_API,{method:'OPTIONS',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}}}
@@ -400,6 +401,7 @@ async function askAI(voice,opt){
 /* satu pintu jawaban: jawaban cepat (gratis) dulu, baru AI */
 async function respond(text,o){
   o=o||{};
+  var lgU=langOf(text);if(lgU)UL=lgU;
   if(o.image){var ri=await askAI(o.voice,{userImage:o.image,extra:IMG_HINT});return{t:ri.t,s:ri.e?'e':'a',e:ri.e,go:''}}
   var tp=ownerTopic(text);
   var gl=(o.forceAI||tp)?'':navLocal(text);
@@ -645,6 +647,39 @@ var CSS=`
 .att button{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--i);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .att button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .lvbar #bAtt.has,.lvbar #bCam.has{color:var(--c)}
+/* ===== GELOMBANG SUARA di header: 11 batang warna-warni (biru, indigo, ungu, cyan) senada logo tas; bergerak hanya saat Bili bicara ===== */
+.sts .wave{gap:2.5px;height:20px;align-items:center;padding:0 2px;filter:drop-shadow(0 0 5px rgba(95,160,255,.35))}
+.sts .wave i{width:3px;height:4px;border-radius:3px;opacity:.5;background:linear-gradient(180deg,var(--w1,#5fd0ff),var(--w2,#4b8cff));animation:wvI 2.8s ease-in-out infinite;transform-origin:center}
+.sts .wave i:nth-child(1){--w1:#5fd0ff;--w2:#4b8cff;--h:9px}
+.sts .wave i:nth-child(2){--w1:#6fb8ff;--w2:#4b8cff;--h:14px}
+.sts .wave i:nth-child(3){--w1:#8db6ff;--w2:#6a7cf5;--h:19px}
+.sts .wave i:nth-child(4){--w1:#a9a6ff;--w2:#7d6cf0;--h:12px}
+.sts .wave i:nth-child(5){--w1:#c2a3ff;--w2:#8b5cf6;--h:20px}
+.sts .wave i:nth-child(6){--w1:#d2a8ff;--w2:#9a6bf5;--h:16px}
+.sts .wave i:nth-child(7){--w1:#c2a3ff;--w2:#8b5cf6;--h:20px}
+.sts .wave i:nth-child(8){--w1:#a9a6ff;--w2:#7d6cf0;--h:12px}
+.sts .wave i:nth-child(9){--w1:#8db6ff;--w2:#6a7cf5;--h:19px}
+.sts .wave i:nth-child(10){--w1:#6fb8ff;--w2:#4b8cff;--h:14px}
+.sts .wave i:nth-child(11){--w1:#5fd0ff;--w2:#4b8cff;--h:9px}
+.sts .wave i:nth-child(odd){animation-delay:.2s}.sts .wave i:nth-child(3n){animation-delay:.55s}.sts .wave i:nth-child(4n){animation-delay:1.1s}
+.sp .sts .wave i{opacity:1;animation:wvS .9s ease-in-out infinite;box-shadow:0 0 6px rgba(125,140,255,.55)}
+.sp .sts .wave i:nth-child(2n){animation-duration:.74s;animation-delay:.08s}.sp .sts .wave i:nth-child(3n){animation-duration:1.05s;animation-delay:.18s}
+.sp .sts .wave i:nth-child(4n){animation-duration:.82s;animation-delay:.3s}.sp .sts .wave i:nth-child(5n){animation-duration:.95s;animation-delay:.12s}
+@keyframes wvI{0%,100%{height:4px;opacity:.4}50%{height:6px;opacity:.7}}
+@keyframes wvS{0%,100%{height:4px}50%{height:var(--h,16px)}}
+@media (prefers-reduced-motion:reduce){.sts .wave i{animation:none!important}}
+/* ===== PINGGIR LOGO TAS: gradasi biru-indigo-ungu-cyan senada garis menu ☰, kilau halus (tidak berlebihan) ===== */
+.av .spin,.fab .spin{background:conic-gradient(from 0deg,#4b8cff 0deg,#7d7dee 70deg,#a78bfa 125deg,#5fd0ff 190deg,#6f9bff 250deg,#4b8cff 360deg);animation:rot 12s linear infinite;opacity:.95}
+.av .lgr:after,.fab .lgr:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 34%,rgba(255,255,255,0) 66%,rgba(255,255,255,.12) 100%);pointer-events:none}
+.av .lgo polygon:first-of-type,.fab .lgo polygon:first-of-type{transform:scale(.945);transform-origin:50px 50px}
+.av{filter:drop-shadow(0 0 6px rgba(110,130,255,.38))}
+@media (prefers-reduced-motion:reduce){.av .spin,.fab .spin{animation:none!important}}
+/* ===== "Tanya Bili 👋": huruf muncul satu per satu (kiri ke kanan), lalu menutup lagi ke kiri ===== */
+.fab .hi{overflow:visible}
+.fab .hi .hs{visibility:hidden}
+.fab .hi .ht{position:absolute;left:0;top:0;padding:inherit;white-space:nowrap}
+.fab .hi .ht.ty:after{content:"";display:inline-block;width:1.5px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:rgba(255,255,255,.85);animation:hcr .7s steps(1) infinite}
+@keyframes hcr{50%{opacity:0}}
 @media print{.w{display:none!important}}
 `;
 /* LOGO BILI: tas dalam segi enam (sama dengan logo di layar Masuk web). k = akhiran id supaya tiap salinan punya gradien sendiri */
@@ -673,7 +708,7 @@ var IC_WAVE='<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20
 var IC_SEND='<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 var IC_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 var HTML='<div class="w">'+
- '<button class="fab" id="fab" type="button" aria-label="Buka Bili Assistant"><span class="fh"><span class="pulse"></span>'+LOGO('f')+'</span><span class="hi" id="hi">Tanya Bili 👋</span></button>'+
+ '<button class="fab" id="fab" type="button" aria-label="Buka Bili Assistant"><span class="fh"><span class="pulse"></span>'+LOGO('f')+'</span><span class="hi" id="hi"><span class="hs">Tanya Bili 👋</span><span class="ht" id="ht" aria-hidden="true"></span></span></button>'+
  '<div class="tip" id="tip">Tanya Bili ✨</div>'+
  '<div class="scrim" id="scrim"></div>'+
  '<section class="panel" id="panel" role="dialog" aria-label="Bili Assistant">'+
@@ -688,7 +723,7 @@ var HTML='<div class="w">'+
     '<button class="ib" id="bTrash" type="button" aria-label="Hapus obrolan" title="Hapus obrolan"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>'+
     '<button class="ib" id="bClose" type="button" aria-label="Tutup" title="Tutup">'+IC_X+'</button>'+
    '</div>'+
-   '<div class="sts"><span id="vst">Online</span><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>'+
+   '<div class="sts"><span id="vst">Online</span><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>'+
   '</div>'+
   '<div class="acc" id="acc"></div>'+
   '<div class="msgs" id="msgs" aria-live="polite"></div>'+
@@ -874,12 +909,17 @@ var canSyn=false;try{canSyn=!!(window.speechSynthesis&&window.SpeechSynthesisUtt
 var V={ok:canAudio||canSyn,syn:canSyn,on:lsGet(VKEY)!=='0',list:[],id:0,unl:0};
 function loadVoices(){if(!V.syn)return;try{V.list=speechSynthesis.getVoices()||[]}catch(e){}}
 if(V.syn){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){try{speechSynthesis.onvoiceschanged=loadVoices}catch(e2){}}}
-function isEN(t){
-  var l=String(t).toLowerCase();
-  var en=(l.match(/\b(the|and|is|are|you|what|how|can|your|with|for|this|that|please|here)\b/g)||[]).length;
-  var idn=(l.match(/\b(yang|dan|di|ke|untuk|aku|kamu|ini|itu|dengan|bisa|tidak|ada|saya|cara|apa|harga|nya|kalau)\b/g)||[]).length;
-  return en>=2&&en>idn}
-var MALE_RX=/(\bmale\b|\bpria\b|laki|cowok|andika|ardi|bayu|rizwan|rudi|reza|budi|joko|agus|asep|id-id-x-(idd|ide|idb)|\bguy\b|\bryan\b|\bdavis\b|\bbrian\b|christopher|eric|roger|steffan|\bdavid\b|\bmark\b|\bjames\b|\bdaniel\b|\bthomas\b|\balex\b|\bgeorge\b|\bfred\b|\bnatural.*(male))/i;
+/* deteksi bahasa otomatis dari teks: 'en' / 'id' / '' (belum jelas). Dipakai untuk memilih suara jawaban dan bahasa mikrofon */
+var EN_W=/\b(the|and|is|are|was|were|you|your|you're|what|how|can|could|with|for|this|that|these|please|here|hello|hi|hey|i|i'm|i'll|my|me|it|it's|of|to|a|an|have|has|will|would|about|from|not|do|does|don't|let|let's|thanks|thank|welcome|who|where|when|why|which|if|or|but|on|in|at|by|be|we|our|they|there|help|want|need|price|skills|project|projects)\b/g;
+var ID_W=/\b(yang|dan|di|ke|untuk|aku|kamu|ini|itu|dengan|bisa|tidak|ada|saya|cara|apa|harga|nya|kalau|akan|sudah|juga|atau|dari|pada|ya|mau|gak|nggak|bukan|sama|lagi|karena|jadi|banyak|silakan|terima|kasih|halo|selamat|boleh|proyek|siapa|bagaimana|gimana|kapan|dimana|apakah|tolong|mohon|aja|dong|sih|nih)\b/g;
+function langOf(t){
+  var l=String(t||'').toLowerCase(),en=(l.match(EN_W)||[]).length,idn=(l.match(ID_W)||[]).length,w=(l.match(/[a-z']+/g)||[]).length;
+  if(en>idn&&(en>=2||(en>=1&&idn===0&&w<=12)))return'en';
+  if(idn>en&&idn>=1)return'id';
+  return''}
+function isEN(t){return langOf(t)==='en'}
+var UL='';/* bahasa terakhir yang dipakai pengunjung (dari teks atau suaranya) */
+var MALE_RX=/(\bandrew\b|\bliam\b|\bprabhat\b|\bmale\b|\bpria\b|laki|cowok|andika|ardi|bayu|rizwan|rudi|reza|budi|joko|agus|asep|id-id-x-(idd|ide|idb)|\bguy\b|\bryan\b|\bdavis\b|\bbrian\b|christopher|eric|roger|steffan|\bdavid\b|\bmark\b|\bjames\b|\bdaniel\b|\bthomas\b|\balex\b|\bgeorge\b|\bfred\b|\bnatural.*(male))/i;
 var FEM_RX=/(female|wanita|perempuan|gadis|damayanti|siti|\bayu\b|putri|\bsari\b|zira|samantha|karen|victoria|susan|jenny|aria|libby|sonia|hazel|id-id-x-(ids|idc|idf|ida))/i;
 function pickVoice(lang){
   loadVoices();
@@ -887,8 +927,12 @@ function pickVoice(lang){
   if(!c.length)return null;
   function sc(v){var n=v.name+' '+(v.voiceURI||''),x=0;
     if(MALE_RX.test(n))x+=20;if(FEM_RX.test(n))x-=20;
-    if(/natural|neural|online|enhanced|premium|wavenet/i.test(n))x+=4;
-    if(/google/i.test(n))x+=2;if(v.localService===false)x+=1;return x}
+    if(/natural|neural|wavenet|premium|enhanced/i.test(n))x+=8;
+    if(/online|network/i.test(n)||v.localService===false)x+=4;
+    if(/google|microsoft|apple/i.test(n))x+=2;
+    if(/espeak|compact|robot/i.test(n))x-=10;
+    if(String(v.lang||'').toLowerCase().replace('_','-')===lang.toLowerCase())x+=1;
+    return x}
   c.sort(function(a,b){return sc(b)-sc(a)});
   return c[0]}
 function isMaleVoice(v){return !!v&&MALE_RX.test(v.name+' '+(v.voiceURI||''))&&!FEM_RX.test(v.name+' '+(v.voiceURI||''))}
@@ -926,11 +970,13 @@ async function ttsFetch(text,lang,sig){
   var clip=decodeClip(j.audio,+j.rate||24000);
   if(!clip||clip.f.length<200){V.err='audio kosong/pendek';throw new Error('tts short')}
   return clip}
+/* SATU permintaan Gemini per jawaban: paket gratis Google membatasi TTS sangat kecil (per menit & per hari), jadi jawaban tidak dipecah.
+   Teks dipotong di akhir kalimat terakhir yang muat dalam TTS_MAX_CHARS. */
 function ttsChunks(t){
-  var s=t.match(/[^.!?]+[.!?]*\s*/g)||[t],out=[],cur='';
-  s.forEach(function(x){if(cur&&(cur+x).length>(out.length?260:100)){out.push(cur.trim());cur=x}else cur+=x});
-  if(cur.trim())out.push(cur.trim());
-  return out.slice(0,4)}
+  t=String(t||'').trim();
+  if(t.length<=TTS_MAX_CHARS)return t?[t]:[];
+  var cut=t.slice(0,TTS_MAX_CHARS),k=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '),cut.lastIndexOf('\n'));
+  return[(k>80?cut.slice(0,k+1):cut).trim()]}
 /* PCM 16-bit -> Float32; otomatis mendeteksi urutan byte (little/big-endian) dan menguatkan suara yang terlalu pelan */
 function pcmDecode(by,be){
   var n=by.length>>1,f=new Float32Array(n),pk=0,rough=0,tot=0,i,v,a,prev=0;
@@ -986,7 +1032,8 @@ async function cloudSpeak(t,lang,my){
   }catch(e){if(my!==V.id)return'stop';if(!V.err)V.err='jaringan/waktu habis';return started?'done':'fail'}}
 function ttsHint(){try{
   var off=brkGet(LS_TTSOFF),msg;
-  if(off.u>Date.now())msg='Jatah suara Gemini sedang penuh, coba lagi sekitar '+waitTxt(off.u-Date.now())+' lagi.';
+  if(off.u>Date.now()&&off.u-Date.now()>3600e3){var ri=resetInfo();msg='Jatah suara Gemini gratis hari ini sudah habis (batas dari Google). Suara aktif lagi '+ri.word+' jam '+ri.wib+' WIB.'}
+  else if(off.u>Date.now())msg='Suara Gemini sedang dibatasi sebentar, coba lagi sekitar '+waitTxt(off.u-Date.now())+' lagi.';
   else if(ttsHourN().length>=TTS_PER_HOUR||ttsDayN()>=TTS_PER_DAY)msg='Jatah suara Gemini-mu habis untuk saat ini (maks. '+TTS_PER_HOUR+'/jam, '+TTS_PER_DAY+'/hari).';
   else msg='Suara Gemini belum bisa keluar ('+(V.err||'tanpa respons')+').';
   showToast(msg,5500);
@@ -1000,7 +1047,7 @@ function browserSpeak(t,lang,my,fin){
     if(my!==V.id)return;
     if(i>=q.length){setSp(false);fin();return}
     var u=new SpeechSynthesisUtterance(q[i++]);
-    u.lang=lang;if(vo)u.voice=vo;var ml=isMaleVoice(vo);u.rate=ml?1.0:0.98;u.pitch=ml?0.95:0.85;u.volume=1;
+    u.lang=lang;if(vo)u.voice=vo;var ml=isMaleVoice(vo);u.rate=ml?0.97:0.95;u.pitch=ml?0.9:0.78;u.volume=1;
     u.onend=next;u.onerror=function(){if(my===V.id){setSp(false);fin()}};
     try{speechSynthesis.speak(u)}catch(e){setSp(false);fin()}}
   next()}
@@ -1009,7 +1056,7 @@ function speak(raw,done){
   function fin(){if(done){var d=done;done=null;try{d()}catch(e){}}}
   if(!V.ok){fin();return}
   stopSpeak();
-  var en=isEN(raw),t=cleanSpeech(raw,en);if(!t){fin();return}
+  var lgA=langOf(raw),en=lgA?lgA==='en':UL==='en',t=cleanSpeech(raw,en);if(!t){fin();return}
   var lang=en?'en-US':'id-ID',my=++V.id;
   setSp(true);
   if(CLOUD_ONLY&&CLOUD_VOICE&&canAudio){ /* hanya suara Gemini: gagal -> coba sekali lagi -> tampilkan alasan, TANPA suara browser */
@@ -1017,6 +1064,7 @@ function speak(raw,done){
     cloudSpeak(t,lang,my).then(function(r){
       if(my!==V.id)return;
       if(r!=='fail'){setSp(false);vstLater();fin();return}
+      if(brkOn(LS_TTSOFF)){ttsHint();setSp(false);fin();return} /* kena batas kuota: jangan mencoba ulang (percuma, malah boros jatah) */
       return delay(700).then(function(){
         if(my!==V.id)return;
         return cloudSpeak(t,lang,my).then(function(r2){
@@ -1049,7 +1097,11 @@ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var L={on:false,turns:0,sil:0,rec:null,state:'idle',my:0};
 var dict={rec:null,on:false};
 var NOSR='Fitur suara-ke-teks tidak didukung di browser ini 🙏 (Brave & Firefox biasanya memblokirnya). Buka web ini lewat **Chrome**, lalu coba lagi. Mengetik tetap bisa seperti biasa.';
-function recLang(){return(document.documentElement.lang||'').toLowerCase().indexOf('en')===0?'en-US':'id-ID'}
+function recLang(){
+  if(UL)return UL==='en'?'en-US':'id-ID';
+  if((document.documentElement.lang||'').toLowerCase().indexOf('en')===0)return'en-US';
+  var nl='';try{nl=String(navigator.language||'').toLowerCase()}catch(e){}
+  return(nl&&nl.indexOf('id')!==0&&nl.indexOf('en')===0)?'en-US':'id-ID'}
 function micError(code){
   if(code==='not-allowed'||code==='service-not-allowed')return'Izin mikrofon ditolak 🎤 Izinkan mikrofon untuk web ini di pengaturan browser, lalu coba lagi.';
   if(code==='audio-capture')return'Mikrofon tidak terdeteksi. Cek apakah mikrofon HP-mu berfungsi.';
@@ -1266,13 +1318,24 @@ function onHome(){
   var h=document.getElementById('home');if(!h)return false;
   if(document.querySelector('body>section.vw'))return h.classList.contains('vw');
   return h.getClientRects().length>0&&getComputedStyle(h).visibility!=='hidden'}
-var hiT=0,hiPrev=false;
-function hiHide(){clearTimeout(hiT);hiT=0;hi.classList.remove('show')}
+var hiT=0,hiPrev=false,hiRun=0,hiTx=$(root,'#ht');
+var HI_CH=Array.from('Tanya Bili 👋'),HI_RM=false;try{HI_RM=window.matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){}
+function hiHide(){clearTimeout(hiT);hiT=0;hiRun++;hi.classList.remove('show');if(hiTx){hiTx.classList.remove('ty');hiTx.textContent=''}}
+/* gelembung: fade masuk, huruf diketik kiri-kanan (~1,1 dtk), tahan ~3 dtk, dihapus kanan-kiri (~0,6 dtk), lalu hilang */
+function hiPlay(){
+  if(!hiTx){hi.classList.add('show');hiT=setTimeout(hiHide,6500);return}
+  var run=++hiRun,i=0;clearTimeout(hiT);hiTx.textContent='';hiTx.classList.add('ty');hi.classList.add('show');
+  if(HI_RM){hiTx.textContent=HI_CH.join('');hiTx.classList.remove('ty');hiT=setTimeout(hiHide,6000);return}
+  function typ(){if(run!==hiRun)return;i++;hiTx.textContent=HI_CH.slice(0,i).join('');
+    if(i<HI_CH.length)hiT=setTimeout(typ,90);else{hiTx.classList.remove('ty');hiT=setTimeout(function(){if(run!==hiRun)return;hiTx.classList.add('ty');del()},3000)}}
+  function del(){if(run!==hiRun)return;i--;hiTx.textContent=HI_CH.slice(0,i).join('');
+    if(i>0)hiT=setTimeout(del,48);else hiT=setTimeout(hiHide,260)}
+  hiT=setTimeout(typ,520)}
 function vis(){
   var show=onHome();
   fab.classList.toggle('on',show);
   /* gelembung "Tanya Bili 👋": muncul ~6,5 detik setiap kali Beranda tampil, lalu hilang sendiri */
-  if(show&&!hiPrev&&!S.open&&!tip.classList.contains('show')){hi.classList.add('show');clearTimeout(hiT);hiT=setTimeout(hiHide,6500)}
+  if(show&&!hiPrev&&!S.open&&!tip.classList.contains('show')){hiPlay()}
   if(!show||S.open)hiHide();
   hiPrev=show;
   if(!show&&S.open)closePanel()}
