@@ -41,9 +41,9 @@ const limiter = createLimiter({
 });
 
 /* satu kali panggilan ke Gemini TTS 3.8 (Interactions API). Teks dibacakan apa adanya. */
-async function synth(model, key, text) {
+async function synthInteractions(model, key, text) {
   const ac = new AbortController();
-  const tm = setTimeout(() => ac.abort(), 14000);
+  const tm = setTimeout(() => ac.abort(), 12000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
@@ -90,6 +90,67 @@ async function synth(model, key, text) {
   } finally {
     clearTimeout(tm);
   }
+}
+
+/* cara STANDAR Gemini TTS (generateContent). Dicoba kalau Interactions API ditolak / tidak mengembalikan audio.
+   variant 0: format dokumentasi Gemini 3.8 (voiceConfig.voice + speechMetadata)
+   variant 1: format lama Developer API (prebuiltVoiceConfig.voiceName, tanpa metadata) */
+async function synthGenerate(model, key, text, variant) {
+  const ac = new AbortController();
+  const tm = setTimeout(() => ac.abort(), 12000);
+  try {
+    const part = variant === 0 ? { text, speechMetadata: { style: STYLE } } : { text };
+    const voiceConfig = variant === 0 ? { voice: VOICE } : { prebuiltVoiceConfig: { voiceName: VOICE } };
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [part] }],
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig } }
+      }),
+      signal: ac.signal
+    });
+    if (!r.ok) {
+      const errText = await r.text().catch(() => '');
+      return { status: r.status, detail: ('gen' + variant + ' ' + errText.replace(/\s+/g, ' ')).slice(0, 120), daily: /PerDay|per day|daily/i.test(errText) };
+    }
+    const j = await r.json();
+    let data = '';
+    let mime = '';
+    const cand = j && Array.isArray(j.candidates) ? j.candidates : [];
+    for (const c of cand) {
+      const ps = (c && c.content && c.content.parts) || [];
+      for (const p of ps) {
+        const d = p && (p.inlineData || p.inline_data);
+        if (d && d.data) { data = d.data; mime = d.mimeType || d.mime_type || ''; }
+      }
+    }
+    if (!data) data = findAudio(j, 0);
+    if (!data) return { status: 502, detail: ('gen' + variant + ' tanpa audio; kunci=' + Object.keys(j || {}).join(',')).slice(0, 120) };
+    const m = /rate=(\d{4,6})/i.exec(mime);
+    return { data, rate: m ? +m[1] : 24000 };
+  } catch (e) {
+    return { status: 504, detail: 'gen' + variant + ' waktu habis' };
+  } finally {
+    clearTimeout(tm);
+  }
+}
+
+/* urutan percobaan: Interactions -> generateContent (2 format). Berhenti di kuota (429) / gangguan server. */
+async function synth(model, key, text, t0) {
+  const tries = [
+    () => synthInteractions(model, key, text),
+    () => synthGenerate(model, key, text, 0),
+    () => synthGenerate(model, key, text, 1)
+  ];
+  let out = { status: 502 };
+  for (const run of tries) {
+    if (Date.now() - t0 > 26000) break; /* sisakan waktu di bawah batas fungsi Vercel */
+    out = await run();
+    if (out.data) return out;
+    if (![400, 403, 404, 405, 501, 502].includes(out.status)) break;
+  }
+  return out;
 }
 
 /* cari audio di mana pun posisinya di respons (tidak bergantung pada nama field 'type') */
@@ -152,15 +213,16 @@ module.exports = async (req, res) => {
   let lastModel = '';
   let lastDetail = '';
   let lastDaily = false;
+  const t0 = Date.now();
   for (const model of MODELS) {
-    const out = await synth(model, key, text);
-    if (out.data) return res.status(200).json({ audio: toPcmBase64(out.data), rate: 24000, model });
+    const out = await synth(model, key, text, t0);
+    if (out.data) return res.status(200).json({ audio: toPcmBase64(out.data), rate: out.rate || 24000, model });
     last = out.status;
     lastModel = model;
     lastDetail = out.detail || '';
     lastDaily = !!out.daily;
     /* model tidak ada / ditolak / kuota habis -> coba model berikutnya; selain itu berhenti */
-    if (![400, 403, 404, 429].includes(last)) break;
+    if (![400, 403, 404, 429].includes(last) || Date.now() - t0 > 26000) break;
   }
   if (last === 429) {
     if (lastDaily) limiter.quotaOff(); /* jatah harian Google habis: berhenti menembak Gemini sampai reset */
