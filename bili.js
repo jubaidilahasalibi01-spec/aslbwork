@@ -23,6 +23,7 @@ var AI_PER_DAY=20;        /* batas tanya AI per hari (per pengunjung) */
 var TTS_PER_HOUR=16;      /* batas pemakaian suara Gemini per jam (per pengunjung; tiap potongan kalimat dihitung 1) */
 var TTS_PER_DAY=40;       /* batas pemakaian suara Gemini per hari (per pengunjung) */
 var AI_ENABLED=true;      /* false = AI Gemini dimatikan total (jawaban cepat tetap jalan) — saklar darurat */
+var AUTO_READ=false;      /* false = jawaban hasil KETIK tidak dibacakan otomatis. Suara hanya di mode suara (tombol gelombang) dan saat ikon speaker di bawah jawaban diketuk */
 var CLOUD_ONLY=true;      /* true = suara jawaban HANYA dari Gemini (suara bawaan browser tidak dipakai sama sekali); false = kalau Gemini gagal, pakai suara browser */
 var CLOUD_VOICE=true;     /* false = suara jawaban pakai suara bawaan browser saja (tanpa Gemini TTS) */
 var LIVE_MAX_TURNS=6;     /* batas giliran bicara dalam satu sesi mode suara */
@@ -1034,7 +1035,7 @@ function unlockVoice(){
   try{if(canAudio){var a=auEl();a.src=SILENT;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}}catch(e){}
   if(!V.syn)return;
   try{var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
-function voiceSay(m){if(V.ok&&V.on&&S.open&&!L.on&&m&&m.s!=='e')speak(m.t)}
+function voiceSay(m){if(AUTO_READ&&V.ok&&V.on&&S.open&&!L.on&&m&&m.s!=='e')speak(m.t)}
 function drawVoice(){
   var b=$(root,'#bVoice'),st=$(root,'#vst');
   if(!V.ok){b.style.display='none';st.textContent='Online';return}
@@ -1142,7 +1143,7 @@ async function send(text,forceAI){
     S.busy=false;var bm=addMsg('b',res.t,res.s);
     if(res.go&&NAV[res.go]&&bm.s!=='e'){
       var fired=false,run=function(){if(fired)return;fired=true;navAfter(res.go)};
-      if(V.ok&&V.on&&S.open){speak(bm.t,run);setTimeout(run,15000)}else setTimeout(run,900)}
+      if(AUTO_READ&&V.ok&&V.on&&S.open){speak(bm.t,run);setTimeout(run,15000)}else setTimeout(run,900)}
     else voiceSay(bm)
   }catch(e){S.busy=false;addMsg('b',ERR_GENERIC,'e')}
   S.busy=false;sd.disabled=false;renderAll()}
