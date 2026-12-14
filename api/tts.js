@@ -31,13 +31,13 @@ const DEFAULT_ORIGINS = [
 ];
 
 /* pengaman di server: batas per IP + TOTAL semua pengunjung per hari (permanen lewat Upstash; lihat lib/limiter.js).
-   Saat total harian terpakai >=60% jatah per-IP dipangkas jadi 80, >=85% jadi 40 (sama dengan batas harian di bili.js). */
+   Saat total harian terpakai >=60% jatah per-IP dipangkas jadi 20, >=85% jadi 12 (batas harian di bili.js = 25). */
 const limiter = createLimiter({
   name: 'tts',
   perMinute: 20, /* potongan suara per IP per menit */
-  perDay: 150, /* potongan suara per IP per hari */
+  perDay: 30, /* potongan suara per IP per hari (dikecilkan supaya pengunjung lain tetap kebagian suara Gemini) */
   globalPerDay: 1500, /* TOTAL potongan suara semua pengunjung per hari */
-  tight: [[0.6, 80], [0.85, 40]]
+  tight: [[0.6, 20], [0.85, 12]]
 });
 
 /* satu kali panggilan ke Gemini TTS 3.8 (Interactions API). Teks dibacakan apa adanya. */
