@@ -7,6 +7,10 @@
      GEMINI_TTS_VOICE   nama suara (bawaan: Orus = pria, tegas). Pria lain: Alnilam (tegas),
                         Charon / Rasalgethi (informatif), Iapetus (jernih), Algenib (berat)
      ALLOWED_ORIGINS    sama dengan api/ai.js
+   PENTING: pembuatan suara bisa makan 5-12 detik. Kalau fungsi Vercel dibatasi 10 detik,
+   Gemini tetap sukses (tercatat 200 di AI Studio) tetapi jawabannya tak sempat sampai ke
+   browser. Naikkan batasnya lewat vercel.json:
+     {"functions":{"api/*.js":{"maxDuration":40}}}
    Cek cepat setelah deploy: buka https://aslbworks.vercel.app/api/tts di browser.
    Muncul {"error":"method"} = file sudah aktif. Muncul 404 = file belum ter-deploy.
    ===================================================================== */
@@ -29,7 +33,7 @@ function limited(ip) {
   const now = Date.now();
   const a = (hits.get(ip) || []).filter((t) => now - t < 86400000);
   if (a.length >= 150) return true; // maks. 150 potongan suara per IP per hari
-  if (a.filter((t) => now - t < 60000).length >= 12) return true; // maks. 12 per menit
+  if (a.filter((t) => now - t < 60000).length >= 20) return true; // maks. 20 per menit
   a.push(now);
   hits.set(ip, a);
   if (hits.size > 500) hits.clear();
@@ -39,7 +43,7 @@ function limited(ip) {
 /* satu kali panggilan ke Gemini TTS 3.8 (Interactions API). Teks dibacakan apa adanya. */
 async function synth(model, key, text) {
   const ac = new AbortController();
-  const tm = setTimeout(() => ac.abort(), 9000);
+  const tm = setTimeout(() => ac.abort(), 14000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
@@ -59,7 +63,10 @@ async function synth(model, key, text) {
       }),
       signal: ac.signal
     });
-    if (!r.ok) return { status: r.status };
+    if (!r.ok) {
+      const errText = await r.text().catch(() => '');
+      return { status: r.status, detail: errText.slice(0, 120) };
+    }
     const j = await r.json();
     let data = '';
     const steps = Array.isArray(j && j.steps) ? j.steps : [];
@@ -69,13 +76,31 @@ async function synth(model, key, text) {
       }
     }
     if (!data && j && j.output_audio && j.output_audio.data) data = j.output_audio.data;
-    if (!data) return { status: 502 };
+    if (!data && j && Array.isArray(j.outputs)) {
+      for (const o of j.outputs) if (o && o.type === 'audio' && o.data) data = o.data;
+    }
+    if (!data) data = findAudio(j, 0);
+    if (!data) {
+      const shape = steps.map((st) => [st && st.type, Array.isArray(st && st.content) ? st.content.map((c) => c && c.type) : null]);
+      return { status: 502, detail: ('tanpa audio; kunci=' + Object.keys(j || {}).join(',') + ' steps=' + JSON.stringify(shape)).slice(0, 160) };
+    }
     return { data };
   } catch (e) {
     return { status: 504 };
   } finally {
     clearTimeout(tm);
   }
+}
+
+/* cari audio di mana pun posisinya di respons (tidak bergantung pada nama field 'type') */
+function findAudio(o, depth) {
+  if (!o || typeof o !== 'object' || depth > 7) return '';
+  if (typeof o.data === 'string' && o.data.length > 2000) return o.data;
+  for (const k of Object.keys(o)) {
+    const v = findAudio(o[k], depth + 1);
+    if (v) return v;
+  }
+  return '';
 }
 
 /* kalau yang kembali berupa WAV, buang header-nya: bili.js menerima PCM 16-bit 24 kHz mono */
@@ -120,14 +145,16 @@ module.exports = async (req, res) => {
 
   let last = 0;
   let lastModel = '';
+  let lastDetail = '';
   for (const model of MODELS) {
     const out = await synth(model, key, text);
     if (out.data) return res.status(200).json({ audio: toPcmBase64(out.data), rate: 24000, model });
     last = out.status;
     lastModel = model;
+    lastDetail = out.detail || '';
     /* model tidak ada / ditolak / kuota habis -> coba model berikutnya; selain itu berhenti */
     if (![400, 403, 404, 429].includes(last)) break;
   }
   if (last === 429) return res.status(429).json({ error: 'quota', model: lastModel });
-  return res.status(502).json({ error: 'upstream', status: last, model: lastModel });
+  return res.status(502).json({ error: 'upstream', status: last, model: lastModel, detail: lastDetail });
 };
