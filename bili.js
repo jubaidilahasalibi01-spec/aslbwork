@@ -23,6 +23,7 @@ var AI_PER_DAY=20;        /* batas tanya AI per hari (per pengunjung) */
 var TTS_PER_HOUR=16;      /* batas pemakaian suara Gemini per jam (per pengunjung; tiap potongan kalimat dihitung 1) */
 var TTS_PER_DAY=40;       /* batas pemakaian suara Gemini per hari (per pengunjung) */
 var AI_ENABLED=true;      /* false = AI Gemini dimatikan total (jawaban cepat tetap jalan) — saklar darurat */
+var CLOUD_ONLY=true;      /* true = suara jawaban HANYA dari Gemini (suara bawaan browser tidak dipakai sama sekali); false = kalau Gemini gagal, pakai suara browser */
 var CLOUD_VOICE=true;     /* false = suara jawaban pakai suara bawaan browser saja (tanpa Gemini TTS) */
 var LIVE_MAX_TURNS=6;     /* batas giliran bicara dalam satu sesi mode suara */
 var TAGLINE='Web • TJKT'; /* label di jawaban "Siapa Salibi" (sama seperti di asworks.web.app) */
@@ -362,7 +363,8 @@ function ttsAllowed(n){n=n||1;if(!CLOUD_VOICE)return false;if(brkOn(LS_TTSOFF))r
 function ttsSpend(){var a=ttsHourN();a.push(Date.now());lsSet(LS_TTS,JSON.stringify(a));lsSet(LS_TTSDAY,JSON.stringify({d:todayKey(),n:ttsDayN()+1}))}
 function ttsTrip(code){var cap=resetInfo().ts,u=brkTrip(LS_TTSOFF,15*60000,cap);if(/day|daily|harian/i.test(String(code||''))){var o=brkGet(LS_TTSOFF);lsSet(LS_TTSOFF,JSON.stringify({u:cap,n:o.n,t:Date.now()}))}}
 var warmAt=0;
-function warmAI(){if(Date.now()-warmAt<240000)return;warmAt=Date.now();try{fetch(BILI_API,{method:'OPTIONS',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}}
+function warmAI(){if(Date.now()-warmAt<240000)return;warmAt=Date.now();try{fetch(BILI_API,{method:'OPTIONS',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}
+  if(CLOUD_VOICE){try{fetch(TTS_API,{method:'OPTIONS',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}}}
 async function askAI(voice,opt){
   opt=opt||{};
   if(!AI_ENABLED)return{t:'Bagian Assistant-ku sedang dijeda sementara oleh Salibi 🔌 Pertanyaan soal harga, CV, cara beli, suara, dan kontak tetap bisa kujawab langsung.',e:1};
@@ -374,12 +376,12 @@ async function askAI(voice,opt){
   if(lim==='day')return{t:'Jatah tanya AI-mu hari ini sudah habis (maks. '+AI_PER_DAY+' per hari) 🙏 Besok bisa lagi ya. Pertanyaan soal web ini tetap bisa kujawab langsung.',e:1};
   if(lim==='hour')return{t:'Kamu sudah banyak bertanya ke AI dalam sejam ini 😅 Istirahat sebentar ya, coba lagi nanti. Pertanyaan umum soal web ini tetap bisa kujawab langsung.',e:1};
   var hist=S.msgs.filter(function(m){return m.s!=='e'&&m.i!=='welcome'}).slice(-6).map(function(m){return{role:m.r==='u'?'user':'model',text:m.t}});
-  var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},opt.image?40000:25000);
+  var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},(opt.image||opt.userImage)?40000:25000);
   try{
     var post=async function(url,body){var rr=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});var jj={};try{jj=await rr.json()}catch(e){}return{r:rr,j:jj}};
     var web='Web: '+location.origin+'\n'+buildCtx();
     var base=SCOPE+'\n'+(opt.extra?opt.extra+'\n':'')+web; /* hanya untuk api/look (membaca foto) */
-    var o1=opt.image?await post(BILI_LOOK,{messages:hist,ctx:base,voice:!!voice,image:opt.image}):await post(BILI_API,{messages:hist,ctx:web,hint:opt.extra||'',voice:!!voice});
+    var o1=opt.userImage?await post(BILI_API,{messages:hist,ctx:web,hint:opt.extra||'',voice:!!voice,image:opt.userImage}):opt.image?await post(BILI_LOOK,{messages:hist,ctx:base,voice:!!voice,image:opt.image}):await post(BILI_API,{messages:hist,ctx:web,hint:opt.extra||'',voice:!!voice});
     if(opt.image&&!(o1.r.ok&&o1.j.text)&&o1.r.status!==429){ /* api/look belum terpasang / gagal -> jawab tanpa foto, jujur */
       o1=await post(BILI_API,{messages:hist,ctx:web,hint:NOPHOTO_HINT,voice:!!voice})}
     var r=o1.r,j=o1.j;
@@ -387,6 +389,7 @@ async function askAI(voice,opt){
     var er=j.error||'';
     if(er==='quota_day'||(er==='ratelimit'&&j.scope==='day')){lsSet(LS_QUOTA,String(resetInfo().ts));return{t:quotaMsg(),e:1}}
     if(er==='quota_min'||er==='ratelimit'||er==='quota'){var u2=brkTrip(LS_COOL,60000,resetInfo().ts);return{t:'Lagi ramai nih 🚦 Tunggu sekitar '+waitTxt(u2-Date.now())+' lalu coba lagi ya.',e:1}}
+    if(r.status===413||er==='toolong')return{t:'Gambarnya terlalu besar \ud83d\ude4f Coba foto lain yang lebih kecil.',e:1};
     if(er==='config'||er==='origin')return{t:'Bili AI sedang disetel ulang oleh Salibi 🔧 Coba lagi nanti ya.',e:1};
     return{t:'Maaf, layanan AI sedang mengalami gangguan koneksi. Silakan coba kirim ulang beberapa saat lagi.',e:1};
   }catch(e){return{t:'Maaf, koneksi terputus atau waktu tunggu habis. Mohon periksa koneksi internet, lalu coba kirim ulang.',e:1}}
@@ -395,6 +398,7 @@ async function askAI(voice,opt){
 /* satu pintu jawaban: jawaban cepat (gratis) dulu, baru AI */
 async function respond(text,o){
   o=o||{};
+  if(o.image){var ri=await askAI(o.voice,{userImage:o.image,extra:IMG_HINT});return{t:ri.t,s:ri.e?'e':'a',e:ri.e,go:''}}
   var tp=ownerTopic(text);
   var gl=(o.forceAI||tp)?'':navLocal(text);
   if(gl){await delay(o.voice?30:200);return{t:navSay(gl),s:'f',go:gl}}
@@ -631,6 +635,14 @@ var CSS=`
 .ci:after{inset:1.2px;background:radial-gradient(circle at 30% 22%,#1d4299,#07123a 78%)}
 .ci svg{position:relative;z-index:1;width:13px;height:13px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .chips button:hover .ci svg{stroke:#fff}
+/* ===== lampiran gambar (tombol + dan kamera) ===== */
+.att{display:none;align-items:center;gap:10px;margin:0 12px 6px;padding:6px 8px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.06)}
+.att.on{display:flex}
+.att img{width:42px;height:42px;object-fit:cover;border-radius:10px;flex:none}
+.att span{flex:1;min-width:0;font-size:11.5px;line-height:1.35;color:var(--t2)}
+.att button{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--i);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.att button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.lvbar #bAtt.has,.lvbar #bCam.has{color:var(--c)}
 @media print{.w{display:none!important}}
 `;
 /* LOGO BILI: tas dalam segi enam (sama dengan logo di layar Masuk web). k = akhiran id supaya tiap salinan punya gradien sendiri */
@@ -678,6 +690,8 @@ var HTML='<div class="w">'+
   '</div>'+
   '<div class="acc" id="acc"></div>'+
   '<div class="msgs" id="msgs" aria-live="polite"></div>'+
+  '<div class="att" id="att"></div>'+
+  '<input type="file" id="fAtt" accept="image/*" hidden><input type="file" id="fCam" accept="image/*" capture="environment" hidden>'+
   '<div class="chips" id="chips"></div>'+
   '<div class="cp" id="cp"><textarea id="ta" rows="1" maxlength="'+MAX_LEN+'" placeholder="Tanya Bili…" aria-label="Pesan untuk Bili"></textarea>'+
    '<div class="cr"><span class="qt" id="qt"></span>'+
@@ -688,7 +702,7 @@ var HTML='<div class="w">'+
   '<div class="ft">Bili bisa keliru. Jangan kirim data sensitif (sandi, kartu, KTP). Pertanyaan di luar web ini dijawab lewat Google Gemini (paket gratis).</div>'+
   '<div class="lv" id="lv"><div class="lvh"><span class="lvm" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></span><em id="lvLeft"></em></div>'+
    '<div class="lvc" id="lvCap" aria-live="polite"></div>'+
-   '<div class="lvbar"><span class="lvd" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="lvd" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg></span><div class="lvs" id="lvSt">Menyiapkan…</div>'+
+   '<div class="lvbar"><button id="bAtt" type="button" aria-label="Lampirkan gambar" title="Lampirkan gambar dari galeri"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="bCam" type="button" aria-label="Ambil foto dengan kamera" title="Ambil foto dengan kamera"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg></button><div class="lvs" id="lvSt">Menyiapkan…</div>'+
    '<button id="orb" type="button" aria-label="Ketuk untuk bicara" title="Ketuk untuk menyela dan bicara">'+IC_MIC+'</button>'+
    '<button class="end" id="lvEnd" type="button" aria-label="Akhiri mode suara" title="Akhiri">'+IC_X+'</button></div></div>'+
   '<div class="cf" id="cf"><div class="cb"><p id="cfT"></p><div><button type="button" id="cfN">Batal</button><button type="button" id="cfY">Ya</button></div></div></div><div class="toast" id="toast"></div>'+
@@ -700,6 +714,7 @@ root.innerHTML='<style>'+CSS+'</style>'+HTML;
 var cf=$(root,'#cf');
 function ask(msg,yes){$(root,'#cfT').textContent=msg;cf.classList.add('on');$(root,'#cfY').onclick=function(){cf.classList.remove('on');yes()};$(root,'#cfN').onclick=function(){cf.classList.remove('on')}}
 var scrim=$(root,'#scrim'),dsl=$(root,'#dsl'),fab=$(root,'#fab'),tip=$(root,'#tip'),panel=$(root,'#panel'),msgsEl=$(root,'#msgs'),chipsEl=$(root,'#chips'),ta=$(root,'#ta'),sd=$(root,'#sd'),acc=$(root,'#acc'),cp=$(root,'#cp'),qt=$(root,'#qt'),bMic=$(root,'#bMic'),bLive=$(root,'#bLive');
+var attEl=$(root,'#att'),fAtt=$(root,'#fAtt'),fCam=$(root,'#fCam'),bAtt=$(root,'#bAtt'),bCam=$(root,'#bCam');
 var hi=$(root,'#hi'),lv=$(root,'#lv'),lvSt=$(root,'#lvSt'),lvCap=$(root,'#lvCap'),lvLeft=$(root,'#lvLeft');
 
 var CI={
@@ -836,7 +851,7 @@ function drawDash(){
   dsl.innerHTML=h}
 function dashClose(){panel.classList.remove('dsh')}
 function newChat(){
-  if(L.on)liveStop();stopSpeak();dictStop();
+  clearAtt();if(L.on)liveStop();stopSpeak();dictStop();
   S.tid=null;S.msgs=[WELCOME];saveLocal();renderAll();drawDash();dashClose()}
 function openThread(id){
   var t=null;S.threads.forEach(function(x){if(x.id===id)t=x});if(!t)return;
@@ -903,7 +918,7 @@ function pcmToWav(b64,rate){
 async function ttsFetch(text,lang,sig){
   ttsSpend();
   var r=await fetch(TTS_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,lang:lang}),signal:sig});
-  if(!r.ok){var e0='';try{var jj=await r.json();e0=(jj&&jj.error)||''}catch(x){}V.err=r.status+(e0?' '+e0:'');if(r.status===429||/quota|rate/i.test(e0))ttsTrip(e0);throw new Error('tts '+r.status)}
+  if(!r.ok){var e0='',dt='';try{var jj=await r.json();e0=(jj&&jj.error)||'';dt=(jj&&(jj.detail||jj.status))?(' '+String(jj.status||'')+' '+String(jj.detail||'')).slice(0,80):''}catch(x){}V.err=r.status+(e0?' '+e0:'')+dt;if(r.status===429||/quota|rate/i.test(e0))ttsTrip(e0);throw new Error('tts '+r.status)}
   var j=await r.json();if(!j||!j.audio){V.err='audio kosong';throw new Error('tts empty')}
   brkClear(LS_TTSOFF);
   return pcmToWav(j.audio,+j.rate||24000)}
@@ -929,7 +944,14 @@ async function cloudSpeak(t,lang,my){
       started=true;i++}
     return'done'
   }catch(e){if(my!==V.id)return'stop';if(!V.err)V.err='jaringan/waktu habis';return started?'done':'fail'}}
-function ttsHint(){try{var off=brkGet(LS_TTSOFF);if(off.u>Date.now()){if(V.hint!==off.u){V.hint=off.u;showToast('Jatah suara Gemini sedang penuh, pakai suara cadangan dulu 🔈',4500)}}else showToast('Suara Gemini gagal: '+(V.err||'offline'),4500);var st=$(root,'#vst');if(!st)return;st.textContent='Suara cadangan aktif ('+(V.err||'offline')+')';setTimeout(drawVoice,5000)}catch(e){}}
+function ttsHint(){try{
+  var off=brkGet(LS_TTSOFF),msg;
+  if(off.u>Date.now())msg='Jatah suara Gemini sedang penuh, coba lagi sekitar '+waitTxt(off.u-Date.now())+' lagi.';
+  else if(ttsHourN().length>=TTS_PER_HOUR||ttsDayN()>=TTS_PER_DAY)msg='Jatah suara Gemini-mu habis untuk saat ini (maks. '+TTS_PER_HOUR+'/jam, '+TTS_PER_DAY+'/hari).';
+  else msg='Suara Gemini belum bisa keluar ('+(V.err||'tanpa respons')+').';
+  showToast(msg,5500);
+  var st=$(root,'#vst');if(st){st.textContent=msg;setTimeout(drawVoice,6000)}
+}catch(e){}}
 /* cadangan: suara bawaan browser (tetap jalan walau hanya tersedia suara default) */
 function browserSpeak(t,lang,my,fin){
   if(!V.syn){setSp(false);fin();return}
@@ -950,6 +972,18 @@ function speak(raw,done){
   var en=isEN(raw),t=cleanSpeech(raw,en);if(!t){fin();return}
   var lang=en?'en-US':'id-ID',my=++V.id;
   setSp(true);
+  if(CLOUD_ONLY&&CLOUD_VOICE&&canAudio){ /* hanya suara Gemini: gagal -> coba sekali lagi -> tampilkan alasan, TANPA suara browser */
+    if(!ttsAllowed(ttsChunks(t).length)){V.err='';ttsHint();setSp(false);fin();return}
+    cloudSpeak(t,lang,my).then(function(r){
+      if(my!==V.id)return;
+      if(r!=='fail'){setSp(false);fin();return}
+      return delay(700).then(function(){
+        if(my!==V.id)return;
+        return cloudSpeak(t,lang,my).then(function(r2){
+          if(my!==V.id)return;
+          if(r2==='fail')ttsHint();
+          setSp(false);fin()})})});
+    return}
   if(Date.now()<ttsDown||!ttsAllowed(ttsChunks(t).length)){browserSpeak(t,lang,my,fin);return}
   cloudSpeak(t,lang,my).then(function(r){
     if(my!==V.id)return;
@@ -1036,8 +1070,9 @@ async function liveAsk(text){
   if(!L.on)return;
   var my=++L.my;
   liveSet('think','Bili berpikir…',text);
-  addMsg('u',text);renderAll();
-  var res;try{res=await respond(text,{voice:true})}catch(e){res={t:ERR_GENERIC,s:'e',e:1}}
+  var img=ATT;if(img)clearAtt();
+  addMsg('u',(img?'\ud83d\udcf7 ':'')+text);renderAll();
+  var res;try{res=await respond(text,{voice:true,image:img})}catch(e){res={t:ERR_GENERIC,s:'e',e:1}}
   if(!L.on||my!==L.my)return;
   var m=addMsg('b',res.t,res.s);renderAll();
   L.turns++;
@@ -1058,11 +1093,12 @@ function addMsg(r,t,s){var m={i:uid(),r:r,t:String(t).slice(0,1500),ts:Date.now(
 function delay(ms){return new Promise(function(r){setTimeout(r,ms)})}
 async function send(text,forceAI){
   text=String(text||'').trim().slice(0,MAX_LEN);
-  if(!text||S.busy)return;
+  if((!text&&!ATT)||S.busy)return;
   if(Date.now()-S.last<900)return;S.last=Date.now();
-  unlockVoice();stopSpeak();dictStop();addMsg('u',text);S.busy=true;sd.disabled=true;renderAll();
+  var img=ATT;if(img){if(!text)text='Tolong jelaskan gambar ini.';clearAtt()}
+  unlockVoice();stopSpeak();dictStop();addMsg('u',(img?'\ud83d\udcf7 ':'')+text);S.busy=true;sd.disabled=true;renderAll();
   try{
-    var res=await respond(text,{forceAI:forceAI});
+    var res=await respond(text,{forceAI:forceAI,image:img});
     S.busy=false;var bm=addMsg('b',res.t,res.s);
     if(res.go&&NAV[res.go]&&bm.s!=='e'){
       var fired=false,run=function(){if(fired)return;fired=true;navAfter(res.go)};
@@ -1071,13 +1107,51 @@ async function send(text,forceAI){
   }catch(e){S.busy=false;addMsg('b',ERR_GENERIC,'e')}
   S.busy=false;sd.disabled=false;renderAll()}
 
+/* ============ LAMPIRAN GAMBAR: tombol + (galeri) dan kamera (foto langsung) ============ */
+var ATT=null,PICK=false;
+var IMG_HINT='PENGUNJUNG MELAMPIRKAN SEBUAH GAMBAR pada pesan terakhir. Lihat gambar itu dan jawab sesuai pertanyaannya (kalau tidak bertanya apa-apa, jelaskan isi gambar singkat). Jangan menebak identitas orang dari wajah. Jawab dalam bahasa penanya.';
+function fileToImg(f){return new Promise(function(res){
+  if(!f||!/^image\//.test(f.type||'image/')){res(null);return}
+  var u=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){try{var w=im.naturalWidth,h=im.naturalHeight,m=Math.min(1,1024/Math.max(w,h)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(w*m));c.height=Math.max(1,Math.round(h*m));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    var d=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(u);res({mime:'image/jpeg',data:d.split(',')[1],url:d})}catch(e){URL.revokeObjectURL(u);res(null)}};
+  im.onerror=function(){URL.revokeObjectURL(u);res(null)};im.src=u})}
+function drawAtt(){
+  if(!ATT){attEl.classList.remove('on');attEl.innerHTML='';bAtt.classList.remove('has');bCam.classList.remove('has');syncCp();return}
+  attEl.innerHTML='<img alt="" src="'+ATT.url+'"><span>Gambar terlampir. Ketik atau ucapkan pertanyaanmu tentang gambar ini.</span><button type="button" id="attX" aria-label="Hapus gambar">'+IC_X+'</button>';
+  attEl.classList.add('on');bAtt.classList.add('has');bCam.classList.add('has');
+  $(attEl,'#attX').onclick=clearAtt;syncCp();scrollEnd()}
+function clearAtt(){ATT=null;drawAtt()}
+function openPicker(inp){
+  if(S.busy){showToast('Tunggu jawaban selesai dulu ya');return}
+  PICK=true;
+  if(L.on){L.my++;try{if(L.rec){L.rec.onend=null;L.rec.onerror=null;L.rec.abort()}}catch(e){}L.rec=null;stopSpeak();liveSet('idle','Pilih gambar…','')}
+  inp.value='';
+  try{inp.click()}catch(e){PICK=false;showToast('Tidak bisa membuka pemilih gambar')}}
+function resumeLive(){if(L.on&&L.state==='idle')liveListen()}
+async function pickImg(f){
+  PICK=false;
+  if(!f){setTimeout(resumeLive,300);return}
+  var im=await fileToImg(f);
+  if(!im||!im.data||im.data.length>1400000){showToast('Gambar tidak bisa dibaca atau terlalu besar',2800);setTimeout(resumeLive,300);return}
+  ATT=im;drawAtt();showToast('Gambar terlampir \u2713',1800);
+  if(L.on)liveListen();
+  else{try{ta.focus({preventScroll:true})}catch(e){}}}
+bAtt.addEventListener('click',function(){openPicker(fAtt)});
+bCam.addEventListener('click',function(){openPicker(fCam)});
+fAtt.addEventListener('change',function(){pickImg(fAtt.files&&fAtt.files[0])});
+fCam.addEventListener('change',function(){pickImg(fCam.files&&fCam.files[0])});
+fAtt.addEventListener('cancel',function(){PICK=false;setTimeout(resumeLive,300)});
+fCam.addEventListener('cancel',function(){PICK=false;setTimeout(resumeLive,300)});
+
 /* ============ INTERAKSI ============ */
 function openPanel(){
   S.open=true;panel.classList.add('open');scrim.classList.add('on');fab.classList.add('hide');tip.classList.remove('show');
   renderAll();drawQuota();warmAI()}
-function closePanel(){liveStop();dictStop();stopSpeak();S.open=false;panel.classList.remove('open','dsh');scrim.classList.remove('on');fab.classList.remove('hide')}
+function closePanel(){clearAtt();liveStop();dictStop();stopSpeak();S.open=false;panel.classList.remove('open','dsh');scrim.classList.remove('on');fab.classList.remove('hide')}
 function grow(){ta.style.height='auto';ta.style.height=Math.min(96,ta.scrollHeight)+'px'}
-function syncCp(){cp.classList.toggle('has',!!ta.value.trim())}
+function syncCp(){cp.classList.toggle('has',!!(ta.value.trim()||ATT))}
 function submit(){var v=ta.value;ta.value='';grow();syncCp();send(v)}
 fab.addEventListener('click',openPanel);
 scrim.addEventListener('click',closePanel);
@@ -1103,7 +1177,7 @@ $(root,'#bVoice').addEventListener('click',function(){
   if(!V.ok)return;
   V.on=!V.on;lsSet(VKEY,V.on?'1':'0');drawVoice();
   if(V.on){unlockVoice();speak('Suara Bili aktif.')}else stopSpeak()});
-document.addEventListener('visibilitychange',function(){if(document.hidden){stopSpeak();if(L.on)liveStop();dictStop()}});
+document.addEventListener('visibilitychange',function(){if(document.hidden){if(PICK)return;stopSpeak();if(L.on)liveStop();dictStop()}else if(PICK)setTimeout(function(){PICK=false},1500)});
 msgsEl.addEventListener('click',function(e){
   var cpb=e.target.closest('button[data-cp]');
   if(cpb){var cid=cpb.getAttribute('data-cp'),cm=null;S.msgs.forEach(function(x){if(x.i===cid)cm=x});if(!cm&&cid==='welcome')cm=WELCOME;if(cm)copyText(cm.t);return}
