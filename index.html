@@ -21,7 +21,7 @@ cls.forEach(function(C){if(!C||!C.prototype||!Object.prototype.hasOwnProperty.ca
  C.prototype.start=function(){if(this.__ok)return s.apply(this,arguments)};
  if(Object.prototype.hasOwnProperty.call(C.prototype,'stop'))C.prototype.stop=function(){if(this.__ok)return p.apply(this,arguments)}});
 var M=W.HTMLMediaElement&&HTMLMediaElement.prototype;if(M){var op=M.play;
- M.play=function(){try{if(W.HTMLAudioElement&&this instanceof HTMLAudioElement){var u=this.currentSrc||this.src||'';if(!/suara-lingkungan|narasi\//.test(u)){this.muted=true;return Promise.resolve()}}}catch(e){}return op.apply(this,arguments)}}
+ M.play=function(){try{if(this.__ok){this.muted=false;return op.apply(this,arguments)}if(W.HTMLAudioElement&&this instanceof HTMLAudioElement){var u=this.currentSrc||this.src||'';if(!/suara-lingkungan|narasi\//.test(u)){this.muted=true;return Promise.resolve()}}}catch(e){}return op.apply(this,arguments)}}
 }catch(e){}})();
 </script>
 
@@ -1401,7 +1401,7 @@ select.pmI{border-color:rgba(215,225,246,.55)!important}
 <!-- HISTORY -->
 <section id="history" class="py-24 px-6 relative z-10 border-t border-titanium-border/60">
  <div class="max-w-4xl mx-auto">
-  <div class="text-center mb-12"><p class="text-[10px] font-mono uppercase tracking-[0.3em] text-titanium-accent font-bold mb-2">Perjalanan</p><h2 class="font-mono text-3xl sm:text-4xl font-bold text-white">RIWAYAT <span class="cyan-gradient-text">HIDUP</span></h2><div class="w-12 h-1 bg-titanium-accent mx-auto mt-4 rounded-full"></div></div>
+  <div class="text-center mb-12"><p class="text-[10px] font-mono uppercase tracking-[0.3em] text-titanium-accent font-bold mb-2">Latar Belakang Saya</p><h2 class="font-mono text-3xl sm:text-4xl font-bold text-white">PENDIDIKAN &amp; <span class="cyan-gradient-text">PENGALAMAN</span></h2><div class="w-12 h-1 bg-titanium-accent mx-auto mt-4 rounded-full"></div></div>
   <div id="displayHistory" class="relative space-y-6 border-l border-titanium-accent/30 ml-3 pl-8"></div>
   <div id="displayExtra" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-10"></div>
  </div>
@@ -1506,7 +1506,7 @@ const KEY='portfolio_jubaidilah_v2';
            // << GANTI sandi admin di sini
 const DEF={name:'Jubaidilah Asalibi',tagline:'Web Developer & Founder',photo:'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=1000&auto=format&fit=crop',
 bio:'Pengembang web yang berfokus pada pembuatan aplikasi web modern, sistem interaktif, dan antarmuka bersih berbasis teknologi terbaru.',
-school:'SMK Bina Informatika',major:'Teknik Jaringan Komputer & Telkom',grade:'Kelas XI (2024-2026)',email:'jubaidilahasalibi01@gmail.com',phone:'',wa:'',location:'Kabupaten Bogor, Indonesia',status:'Siap Magang / PKL',focus:'Pengembangan Web & Aplikasi',taglineEn:'',bioEn:'',aboutEn:'',focusEn:'',statusEn:'',aboutQuote:'Sebagai pengembang web, saya aktif mengembangkan skill pemrograman dasar hingga web modern melalui proyek pribadi dan latihan mandiri.',aboutQuoteEn:'As a web developer, I actively build programming skills from the basics to modern web through personal projects and self-study.',github:'',linkedin:'',instagram:'',about:'Pendidikan vokasi membentuk saya untuk terbiasa berpikir logis, terstruktur, dan solutif. Saya berfokus pada teknologi web seperti HTML, CSS, JavaScript, serta framework modern untuk siap menghadapi dunia kerja maupun proyek freelance.',history:[],langs:['Bahasa Indonesia'],certs:[],
+school:'SMK Bina Informatika',major:'Teknik Jaringan Komputer & Telkom',grade:'Kelas XI (2024-2026)',email:'jubaidilahasalibi01@gmail.com',phone:'',wa:'',location:'Kabupaten Bogor, Indonesia',status:'Siap Magang atau PKL',focus:'Pengembangan Web & Aplikasi',taglineEn:'',bioEn:'',aboutEn:'',focusEn:'',statusEn:'',aboutQuote:'Sebagai pengembang web, saya aktif mengembangkan skill pemrograman dasar hingga web modern melalui proyek pribadi dan latihan mandiri.',aboutQuoteEn:'As a web developer, I actively build programming skills from the basics to modern web through personal projects and self-study.',github:'',linkedin:'',instagram:'',about:'Pendidikan vokasi membentuk saya untuk terbiasa berpikir logis, terstruktur, dan solutif. Saya berfokus pada teknologi web seperti HTML, CSS, JavaScript, serta framework modern untuk siap menghadapi dunia kerja maupun proyek freelance.',history:[],langs:['Bahasa Indonesia'],certs:[],
 skills:['HTML','CSS','JavaScript','Tailwind CSS','Jaringan Komputer'],projects:[],awards:[]};
 let D={...DEF},W=null;
 let curLang=MODE==='public'?(LS.getItem('pf_lang')||'id'):'id';
@@ -1533,8 +1533,8 @@ function render(){
  $('displayPhoto').src=D.photo;$('displayPhoto').onerror=()=>{$('displayPhoto').onerror=null;$('displayPhoto').src=DEF.photo};
  set('displayAbout',pick('about'));try{var __q=$('displayAboutQuote');if(__q){var __t=String(pick('aboutQuote')||'').trim().replace(/^["\u201c\u201d]+|["\u201c\u201d]+$/g,'');__q.textContent=__t?'"'+__t+'"':'';__q.style.display=__t?'':'none'}}catch(e){}
  $('displayExtra').innerHTML=[['Bahasa',(D.langs||[]).join(', ')],['Sertifikat &amp; Pelatihan',(D.certs||[]).join('')]].filter(x=>x[1]).map(([t,v])=>`<div class="glass-card p-5 rounded-2xl"><h4 class="font-mono text-sm text-white font-bold mb-2">${t}</h4>${v.startsWith('<')?v:''}</div>`).join('')||'';
- if((D.langs||[]).length||(D.certs||[]).length){const ex=$('displayExtra');ex.innerHTML=`${(D.langs||[]).length?`<div class="glass-card p-5 rounded-2xl"><h4 class="font-mono text-sm text-white font-bold mb-2">Bahasa</h4><p class="text-xs text-gray-300 font-mono">${(D.langs||[]).map(esc).join(' • ')}</p></div>`:''}${(D.certs||[]).length?`<div class="glass-card p-5 rounded-2xl md:col-span-2"><h4 class="font-mono text-sm text-white font-bold mb-2">Sertifikat &amp; Pelatihan</h4><ul class="text-xs text-gray-300 font-mono space-y-1">${D.certs.map(c=>`<li>◆ ${esc(c)}</li>`).join('')}</ul></div>`:''}`}
- $('displayHistory').innerHTML=D.history.map(h=>`<div class="relative"><span class="absolute -left-[41px] top-2 w-3 h-3 rounded-full bg-titanium-accent shadow-cyan-glow"></span><div class="glass-card p-5 rounded-2xl"><p class="text-[10px] font-mono text-titanium-accent uppercase tracking-widest">${esc(h.y)}</p><h4 class="font-mono font-bold text-white mt-1">${esc(h.t)}</h4><p class="text-xs text-gray-300">${esc(h.o)}</p>${h.d?`<p class="text-xs text-gray-400 mt-2">${esc(h.d)}</p>`:''}</div></div>`).join('')||'<p class="text-xs text-gray-500 font-mono">Belum ada riwayat.</p>';
+ if((D.langs||[]).length||(D.certs||[]).length){const ex=$('displayExtra');ex.innerHTML=`${(D.langs||[]).length?`<div class="glass-card p-5 rounded-2xl"><h4 class="font-mono text-sm text-white font-bold mb-1">${curLang==='en'?'Languages I Speak':'Bahasa yang Dikuasai'}</h4><p class="lgSub">${curLang==='en'?'Languages I can use to communicate':'Bahasa yang bisa saya gunakan untuk berkomunikasi'}</p><div class="lgWrap">${(D.langs||[]).map(x=>'<span class="lgChip">'+esc(x)+'</span>').join('')}</div></div>`:''}${(D.certs||[]).length?`<div class="glass-card p-5 rounded-2xl md:col-span-2"><h4 class="font-mono text-sm text-white font-bold mb-2">Sertifikat &amp; Pelatihan</h4><ul class="text-xs text-gray-300 font-mono space-y-1">${D.certs.map(c=>`<li>◆ ${esc(c)}</li>`).join('')}</ul></div>`:''}`}
+ $('displayHistory').innerHTML=D.history.map(h=>`<div class="relative"><span class="absolute -left-[41px] top-2 w-3 h-3 rounded-full bg-titanium-accent shadow-cyan-glow"></span><div class="glass-card p-5 rounded-2xl">${(()=>{const en=curLang==='en',R=(l,v,c)=>v?`<div class="hcRow"><i>${l}</i><span class="${c}">${esc(v)}</span></div>`:'';return R(en?'Period':'Periode',h.y,'hcY')+R(en?'Level / Position':'Jenjang / Posisi',h.t,'hcT')+R(en?'School / Institution':'Sekolah / Institusi',h.o,'hcO')+R(en?'Details':'Keterangan',h.d,'hcD')})()}</div></div>`).join('')||'<p class="text-xs text-gray-500 font-mono">Belum ada riwayat.</p>';
  $('displaySocial').innerHTML=[['Instagram',D.instagram,'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/>'],['GitHub',D.github,'<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>'],['LinkedIn',D.linkedin,'<rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/><path d="M10 9h4v2a4 4 0 0 1 7 3v7h-4v-6a2 2 0 0 0-4 0v6h-4z"/>']].filter(x=>x[1]).map(([n,u,p])=>`<a href="${esc(/^https?:/i.test(u)?u:'https://'+u)}" target="_blank" rel="noopener" class="group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#3d70f3]/35 bg-[#0d1226] text-[#3d70f3] text-[11px] font-mono uppercase tracking-widest hover:bg-[#3d70f3] hover:text-[#0d1226] transition-all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${n}</a>`).join('');
  $('brandName').textContent=D.name.toUpperCase();
  
@@ -1790,7 +1790,7 @@ function skinRender(){
  if(g){const h=g.querySelector('h1');if(h&&!$('gwRole'))h.insertAdjacentHTML('afterend','<p id="gwRole">Web • Tjkt</p>');
   g.querySelectorAll('p').forEach(p=>{if(/Area pribadi/.test(p.textContent))p.textContent='Panel pribadi pemilik portofolio. Masuk dengan kata sandi untuk mengelola konten.'});
   const b=g.querySelector('button[onclick*="showLoginModal"]');if(b)b.innerHTML='🔒 LOGIN PEMILIK (ADMIN)';
-  const box=g.firstElementChild;if(box)box.insertAdjacentHTML('beforeend','<div class="gwBadge">SIAP MAGANG / PKL</div>');
+  const box=g.firstElementChild;if(box)box.insertAdjacentHTML('beforeend','<div class="gwBadge">SIAP MAGANG ATAU PKL</div>');
   g.insertAdjacentHTML('beforeend','<p class="gwFoot">REAL WORKS, NO FAKE</p>')}
  document.querySelectorAll('#loginModal p').forEach(p=>{if(/Masukkan kata sandi/.test(p.textContent))p.textContent='Masukkan kata sandi untuk mengedit data'});
  document.querySelectorAll('#loginModal button[onclick*="handleAdminLogin"]').forEach(b=>b.textContent='VERIFIKASI SANDI');
@@ -1847,7 +1847,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
  const hex='<svg class="hexL" viewBox="0 0 64 64" width="112" height="112" fill="none"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8da6fc"/><stop offset="1" stop-color="#2f68eb"/></linearGradient></defs><path d="M32 2.500l26 15v29L32 61.500 6 46.500v-29z" fill="#0a0f24" stroke="url(#hg)" stroke-width="3"/><path d="M32 8l21 12v24L32 56 11 44V20z" fill="none" stroke="#304c84" stroke-width="1"/><rect x="18.500" y="24" width="27" height="19" rx="4.500" stroke="url(#hg)" stroke-width="3"/><path d="M26 24v-3.500a3 3 0 013-3h6a3 3 0 013 3V24" stroke="url(#hg)" stroke-width="3"/><rect x="29" y="31" width="6" height="5" rx="1.500" fill="url(#hg)"/></svg>';
  g.className='';g.innerHTML='<div class="gwFrame">'+hex+'<h1><span class="gw1" id="gwHey">HEY</span><span class="gw2" id="gwName">SALIBI HERE</span></h1><p id="gwRole">Web • Tjkt</p><p class="gwD">'+(admin?'Panel pribadi pemilik portofolio. Masuk dengan kata sandi untuk mengelola konten.':'Web developer yang membangun aplikasi web modern, rapi, dan terdokumentasi. Lihat profil, keahlian, dan proyek saya.')+'</p>'
   +(admin?'<button type="button" class="gwBtn" onclick="showLoginModal()"><svg viewBox="0 0 24 24" width="30" height="30" fill="#3d65eb"><path d="M7 10V8a5 5 0 0110 0v2h1v11H6V10zm2 0h6V8a3 3 0 00-6 0z"/></svg><b>LOGIN PEMILIK (ADMIN)</b></button>':'<button type="button" class="gwBtn two" onclick="enterAsPublic()"><b class="big">MASUK</b><small>Lihat portofolio &amp; proyek</small></button>')
-  +'<p class="gwA">'+(admin?'HANYA UNTUK PEMILIK • DILINDUNGI KATA SANDI':'TERBUKA UNTUK UMUM')+'</p><div class="gwBadge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#3d65eb" stroke-width="1.6"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M12 8l1.200 2.500 2.800.4-2 2 .5 2.800L12 14.300 9.500 15.700l.5-2.800-2-2 2.800-.4z"/></svg> SIAP MAGANG / PKL</div></div><p class="gwFoot">REAL WORKS, NO FAKE</p>';
+  +'<p class="gwA">'+(admin?'HANYA UNTUK PEMILIK • DILINDUNGI KATA SANDI':'TERBUKA UNTUK UMUM')+'</p><div class="gwBadge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#3d65eb" stroke-width="1.6"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M12 8l1.200 2.500 2.800.4-2 2 .5 2.800L12 14.300 9.500 15.700l.5-2.800-2-2 2.800-.4z"/></svg> SIAP MAGANG ATAU PKL</div></div><p class="gwFoot">REAL WORKS, NO FAKE</p>';
 })();
 (function(){
  const hh=$('displayPhoto');
@@ -7169,5 +7169,156 @@ html body #idPhoto{object-position:50% 26%!important;border-radius:105px 105px 2
 /* 4) loading: bumi di belakang, diburamkan halus */
 html body #introSplash .bg{background:#050813 url(img-earth.webp) center/cover no-repeat!important;filter:blur(5px) brightness(.85);transform:scale(1.08)}
 </style>
+<style id="v4cssp">
+/* ===== v4: kartu riwayat berlabel & bahasa ===== */
+.hcRow{display:block;margin-top:9px}.hcRow:first-child{margin-top:0}
+.hcRow>i{display:block;font:700 9.5px/1.2 'Space Mono',ui-monospace,monospace;font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:#8fb2ff;margin-bottom:2px}
+.hcRow>span{display:block;font-size:13px;line-height:1.45;color:#e8eefc}
+.hcRow>.hcT{font-weight:700;font-size:14.5px;color:#fff}
+.hcRow>.hcY{font-weight:700;color:#cfe0ff}
+.hcRow>.hcD{color:#c3cde4;font-size:12.5px}
+.lgSub{font-size:11.5px;color:#b9c6e6;margin:0 0 10px;line-height:1.4}
+.lgWrap{display:flex;flex-wrap:wrap;gap:8px}
+.lgChip{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;border:1.2px solid rgba(120,190,255,.55);background:linear-gradient(135deg,rgba(60,120,255,.28),rgba(30,200,220,.14));color:#fff;font-weight:700;font-size:12.5px;letter-spacing:.01em}
+.lgChip:before{content:"✓";color:#5fe3c0;font-weight:800}
+/* ===== v4 publik ===== */
+/* badge: titik dihapus, teks berjalan kanan -> hilang -> muncul lagi dari kiri */
+html body .bdgPill{overflow:hidden!important;min-width:min(78vw,272px);justify-content:center!important;position:relative}
+html body .bdgPill>span:first-child{display:none!important}
+html body .bdgPill #displayBadge{display:inline-block;white-space:nowrap;will-change:transform,opacity;animation:pfBdg 8s cubic-bezier(.4,.1,.6,.9) infinite}
+@keyframes pfBdg{0%{transform:translateX(-135%);opacity:0}9%{opacity:1}52%{opacity:1}62%{transform:translateX(135%);opacity:0}100%{transform:translateX(135%);opacity:0}}
+@media (prefers-reduced-motion:reduce){html body .bdgPill #displayBadge{animation:none;opacity:1;transform:none}}
+/* kartu Fokus / Lokasi / Status */
+html body #about .grid-cols-3>div{border-radius:20px!important;background:linear-gradient(165deg,rgba(var(--acr),.26),rgba(6,10,30,.62) 72%)!important;border:1.4px solid rgba(var(--acr),.62)!important;box-shadow:0 0 26px -9px rgba(var(--acr),.85),inset 0 1px 0 rgba(255,255,255,.14)!important}
+html body #about .grid-cols-3>div:nth-child(1){--acr:92,116,170}
+html body #about .grid-cols-3>div:nth-child(2){--acr:92,116,170}
+html body #about .grid-cols-3>div:nth-child(3){--acr:92,116,170}
+html body #about .grid-cols-3>div>span.absolute{background:linear-gradient(90deg,transparent,rgb(var(--acr)),transparent)!important;height:2px!important}
+html body #about .grid-cols-3>div>div.w-9,html body #about .grid-cols-3>div>div.sm\:w-12{border-color:rgba(var(--acr),.75)!important;background:rgba(var(--acr),.16)!important;box-shadow:0 0 14px -2px rgba(var(--acr),.7)}
+html body #about .grid-cols-3>div svg *{stroke:rgb(var(--acr))!important}
+html body #about .grid-cols-3>div svg circle[r="2.2"],html body #about .grid-cols-3>div svg circle[r="1.2"]{fill:rgb(var(--acr))!important}
+html body #about .grid-cols-3>div>p:first-of-type{color:rgb(var(--acr))!important;font-weight:800!important;opacity:1!important;filter:brightness(1.25)}
+html body #about #displayFocus,html body #about #displayCardLoc,html body #about #displayStatus{color:#fff!important;font-weight:700!important;text-shadow:0 1px 10px rgba(0,0,0,.65);line-height:1.3}
+html body #about .grid-cols-3>div>.stCap{display:block;font-size:9.5px;line-height:1.3;color:rgba(226,234,255,.86);font-weight:500;margin:-2px 0 6px;letter-spacing:.01em}
+@media(min-width:640px){html body #about .grid-cols-3>div>.stCap{font-size:11px;margin-bottom:8px}}
+html body #about #displayAbout{display:none!important}
+/* papan topik: bukan ungu lagi, biru kosmik */
+html body #gTopBtn{border:1.3px solid rgba(95,208,255,.6)!important;background:linear-gradient(135deg,rgba(40,110,235,.3),rgba(20,190,220,.12))!important;color:#fff!important;box-shadow:0 0 16px -6px rgba(60,170,255,.8)}
+html body #gTopV{color:#7fe3ff!important}
+html body #gTopRow button{border:1.3px solid rgba(95,208,255,.45)!important;background:rgba(40,110,235,.14)!important}
+html body #gTopRow button.on{background:linear-gradient(135deg,#1f6fe0,#19b8d4)!important;border-color:#8fe6ff!important;color:#fff!important;box-shadow:0 0 16px -3px rgba(60,190,255,.85)}
+/* bubble: pengunjung (biru safir) vs pemilik (ungu nila) */
+html body.mode-public #contactBox .waRow.me .waB{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.5) 0 1px,transparent 2px) 0 0/46px 34px,linear-gradient(160deg,#0d3f85 0%,#0a5fb0 60%,#0b84c4 100%)!important;border:1.4px solid rgba(110,200,255,.7)!important;color:#fff!important;box-shadow:0 6px 18px -8px rgba(40,150,255,.7)!important}
+html body.mode-public #contactBox .waRow.ow .waB{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.5) 0 1px,transparent 2px) 0 0/46px 34px,linear-gradient(160deg,#2b1670 0%,#4326a8 55%,#5b3cc8 100%)!important;border:1.4px solid rgba(190,165,255,.7)!important;color:#fff!important;box-shadow:0 6px 18px -8px rgba(130,90,255,.7)!important}
+/* avatar pemilik di header papan = foto kartu ID */
+html body #contactBox .waAv.hasPh{color:transparent!important;font-size:0!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-image:var(--ph)!important;border:1.5px solid rgba(150,190,255,.8)!important;box-shadow:0 0 12px -2px rgba(90,150,255,.8)}
+/* baris foto profil pengunjung */
+#pfProf{display:none;align-items:center;gap:11px;margin:6px 12px 2px;padding:8px 12px;border-radius:16px;border:1.2px solid rgba(110,200,255,.4);background:linear-gradient(135deg,rgba(30,90,200,.22),rgba(8,14,40,.4));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#pfProf.on{display:flex}
+#pfAvBtn{position:relative;flex:none;width:46px;height:46px;border-radius:50%;border:2px solid rgba(120,200,255,.85);padding:0;background:radial-gradient(circle at 30% 25%,#2459c8,#0b1a4a);color:#fff;font:800 16px system-ui,sans-serif;cursor:pointer;overflow:visible}
+#pfAvBtn .pfIn{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;overflow:hidden}
+#pfAvBtn .pfCam{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#1f6fe0,#19b8d4);border:1.5px solid #071030;display:flex;align-items:center;justify-content:center}
+#pfAvBtn .pfCam svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#pfProf .pfTx{min-width:0;flex:1;line-height:1.3}
+#pfProf .pfTx b{display:block;font-size:12.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pfProf .pfTx small{display:block;font-size:10.5px;color:#b9cdf2}
+#pfProf .pfTx u{cursor:pointer;color:#7fe3ff;text-decoration:none;font-weight:700;margin-right:10px}
+#pfProf .pfTx u.dl{color:#ff9fb0}
+/* tombol keluar akun di menu samping */
+#sbOutBtn{display:none;align-items:center;justify-content:center;gap:9px;width:calc(100% - 24px);margin:14px 12px 16px;padding:12px 14px;border-radius:14px;border:1.2px solid rgba(255,125,145,.5);background:rgba(255,90,120,.1);color:#ffb7c3;font:700 13px system-ui,sans-serif;cursor:pointer}
+#sbOutBtn.on{display:flex}
+#sbOutBtn:hover{background:rgba(255,90,120,.22);color:#fff}
+#sbOutBtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body #paAcc [data-out]{display:none!important}
+
+</style>
+<script id="v4jsp">
+/* ===== v4 publik: status, kartu, foto profil, keluar akun ===== */
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ function en(){try{return (window.pfLang?pfLang.get():curLang)==='en'}catch(e){return false}}
+ try{Object.assign(TXT,{'Latar Belakang Saya':'My Background'});Object.assign(HTM,{'PENDIDIKAN &amp; <span class="cyan-gradient-text">PENGALAMAN</span>':'EDUCATION &amp; <span class="cyan-gradient-text">EXPERIENCE</span>'})}catch(e){}
+ /* 1. status: tanpa garis miring */
+ function normStatus(){['displayBadge','displayStatus'].forEach(function(id){var e=$(id);if(!e)return;var t=e.textContent,n=t.replace(/\s*\/\s*/g,en()?' or ':' atau ');if(n!==t)e.textContent=n})}
+ /* 2. keterangan kartu Fokus / Lokasi / Status */
+ var CAP={displayFocus:['Bidang yang sedang saya dalami','The field I am focusing on'],displayCardLoc:['Domisili saya saat ini','Where I am based'],displayStatus:['Ketersediaan saya saat ini','My current availability']};
+ function caps(){Object.keys(CAP).forEach(function(id){var e=$(id);if(!e)return;var card=e.closest('div.relative.overflow-hidden');if(!card)return;var lab=card.querySelector('p');if(!lab)return;var c=card.querySelector('.stCap');if(!c){c=document.createElement('small');c.className='stCap';lab.insertAdjacentElement('afterend',c)}var t=CAP[id][en()?1:0];if(c.textContent!==t)c.textContent=t})}
+ /* 3. satu teks Tentang Saya */
+ function aboutOne(){var q=$('displayAboutQuote'),a=$('displayAbout');if(!q||!a)return;var qOn=q.style.display!=='none'&&q.textContent.trim().length>0;document.body.classList.toggle('pfAboutOnly',!qOn&&a.textContent.trim().length>0);if(!document.getElementById('pfAboutCss')){var s=document.createElement('style');s.id='pfAboutCss';s.textContent='body.pfAboutOnly #displayAbout{display:block!important}';document.head.appendChild(s)}}
+ /* 4. avatar pemilik di header papan = foto kartu ID */
+ var lastPh='';
+ function ownerPh(){var a=$('waAv');if(!a)return;var u='';try{u=D.photo||''}catch(e){}if(!u)return;if(u!==lastPh||!a.classList.contains('hasPh')){lastPh=u;a.style.setProperty('--ph','url("'+u.replace(/"/g,'%22')+'")');a.classList.add('hasPh')}}
+ /* 5. foto profil pengunjung (mirip WhatsApp) */
+ var KP='pf_vphoto',synced='';
+ function lsGet(){try{return localStorage.getItem(KP)||''}catch(e){return ''}}
+ function lsSet(v){try{if(v)localStorage.setItem(KP,v);else localStorage.removeItem(KP)}catch(e){}}
+ function usr(){try{var u=BK&&BK.auth&&BK.auth.currentUser;return(u&&!u.isAnonymous&&u.email)?u:null}catch(e){return null}}
+ function pref(){try{var u=usr();return u?BK.db.ref(BK.T+'chats/'+(BK.uid||u.uid)+'/meta/photo'):null}catch(e){return null}}
+ var CAMERA='<svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
+ function who(){var n='';try{n=localStorage.getItem('pf_visitor_name')||''}catch(e){}var u=usr();return n||(u&&(u.displayName||u.email))||'?'}
+ function ini(n){return String(n).trim().split(/\s+/).slice(0,2).map(function(w){return w[0]||''}).join('').toUpperCase()||'?'}
+ function msg(t){var m=$('pfMsg');if(m){m.textContent=t;clearTimeout(msg.t);if(t)msg.t=setTimeout(function(){draw()},4200)}}
+ function build(){
+  var box=$('contactBox');if(!box||$('pfProf'))return;
+  var row=document.createElement('div');row.id='pfProf';
+  row.innerHTML='<button type="button" id="pfAvBtn" aria-label="Ganti foto profil"><span class="pfIn"></span><span class="pfCam">'+CAMERA+'</span></button><div class="pfTx"><b id="pfNm"></b><small id="pfMsg"></small></div><input type="file" id="pfFile" accept="image/*" style="display:none">';
+  var ref=box.querySelector('.waId')||box.querySelector('.waIn');
+  if(ref)box.insertBefore(row,ref);else box.appendChild(row);
+  $('pfAvBtn').addEventListener('click',function(){$('pfFile').click()});
+  $('pfFile').addEventListener('change',function(){var f=this.files&&this.files[0];this.value='';if(f)take(f)});
+  row.addEventListener('click',function(e){var t=e.target;if(t.id==='pfChg')$('pfFile').click();else if(t.id==='pfDel')del()});
+ }
+ function draw(){
+  var row=$('pfProf');if(!row)return;var u=usr();row.classList.toggle('on',!!u);if(!u)return;
+  var ph=lsGet(),inn=row.querySelector('.pfIn'),e=en();
+  inn.style.backgroundImage=ph?'url("'+ph+'")':'';inn.textContent=ph?'':ini(who());
+  $('pfNm').textContent=String(who());
+  var m=$('pfMsg'),k=(ph?1:0)+''+(e?'e':'i');if(m&&!m.dataset.busy&&m.dataset.k!==k){m.dataset.k=k;m.innerHTML=(e?'Your profile photo • ':'Foto profil Anda • ')+'<u id="pfChg">'+(ph?(e?'Change':'Ganti'):(e?'Add photo':'Pilih foto'))+'</u>'+(ph?'<u id="pfDel" class="dl">'+(e?'Remove':'Hapus')+'</u>':'')}
+ }
+ function take(f){
+  if(!/^image\//.test(f.type)||f.size>20*1024*1024){flash(en()?'Please choose an image under 20 MB.':'Pilih file gambar (maks. 20 MB).');return}
+  var r=new FileReader();r.onerror=function(){flash(en()?'Could not read the file.':'File tidak bisa dibaca.')};
+  r.onload=function(){var im=new Image();im.onerror=function(){flash(en()?'This image format is not supported.':'Format gambar ini tidak didukung. Pakai JPG atau PNG.')};
+   im.onload=function(){var S=160,c=document.createElement('canvas');c.width=c.height=S;var x=c.getContext('2d'),m=Math.min(im.width,im.height);x.fillStyle='#0b1a4a';x.fillRect(0,0,S,S);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);save(c.toDataURL('image/jpeg',.82))};
+   im.src=r.result};
+  r.readAsDataURL(f)
+ }
+ function flash(t){var m=$('pfMsg');if(!m)return;m.dataset.busy='1';m.textContent=t;setTimeout(function(){delete m.dataset.busy;delete m.dataset.k;draw()},4200)}
+ function save(d){
+  lsSet(d);draw();var r=pref();if(!r){flash(en()?'Photo saved on this device.':'Foto tersimpan di perangkat ini.');return}
+  r.set(d).then(function(){flash(en()?'Photo updated ✓':'Foto profil diperbarui ✓')}).catch(function(){flash(en()?'Saved on this device. Could not send it to the owner yet.':'Tersimpan di perangkat ini. Belum bisa dikirim ke pemilik, coba lagi nanti.')})
+ }
+ function del(){lsSet('');draw();var r=pref();if(r)r.remove().catch(function(){});flash(en()?'Photo removed.':'Foto profil dihapus.')}
+ function syncOnce(){var u=usr();if(!u||synced===u.uid)return;var r=pref();if(!r)return;synced=u.uid;
+  r.once('value').then(function(s){var rem=s.val(),loc=lsGet();if(rem&&!loc){lsSet(rem);draw()}else if(loc&&rem!==loc){r.set(loc).catch(function(){})}}).catch(function(){synced=''})}
+ /* 6. keluar akun pindah ke menu samping */
+ function sideOut(){var s=$('sideNav');if(!s)return;var b=$('sbOutBtn');
+  if(!b){b=document.createElement('button');b.type='button';b.id='sbOutBtn';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg><span></span>';
+   b.addEventListener('click',function(){try{toggleSide(false)}catch(e){}var o=document.querySelector('#paAcc [data-out]');if(o){o.click();return}try{BK.auth.signOut()}catch(e){}setTimeout(function(){location.reload()},350)});
+   s.appendChild(b)}
+  b.classList.toggle('on',!!usr());var sp=b.querySelector('span'),t=en()?'Sign out':'Keluar akun';if(sp.textContent!==t)sp.textContent=t}
+ function tick(){try{normStatus();caps();aboutOne();ownerPh();build();draw();syncOnce();sideOut()}catch(e){}}
+ setInterval(tick,900);tick();window.addEventListener('pflang',function(){setTimeout(tick,80)});
+})();
+
+</script>
+<style id="pfRunCss">
+/* titik kecil di badge Home dihapus */
+div:has(>#displayBadge)>span:first-child{display:none!important}
+/* teks status berjalan: masuk dari kiri, berhenti agar terbaca, keluar ke kanan, hilang 3 detik, muncul lagi dari kiri */
+div:has(>#displayBadge){overflow:hidden}
+#displayBadge{display:inline-block;will-change:transform,opacity;animation:pfRun 10.8s cubic-bezier(.4,0,.3,1) infinite}
+@keyframes pfRun{
+0%{transform:translateX(-135%);opacity:0}
+22%{transform:translateX(0);opacity:1}
+50%{transform:translateX(0);opacity:1}
+72%{transform:translateX(135%);opacity:0}
+100%{transform:translateX(135%);opacity:0}}
+@media (prefers-reduced-motion:reduce){#displayBadge{animation:none!important}}
+</style>
+<script id="pfRunJs">
+(function(){function f(){try{var b=document.getElementById('displayBadge');if(!b)return;var p=b.previousElementSibling;if(p&&/animate-ping|rounded-full/.test(p.className||'')&&!p.textContent.trim())p.style.display='none'}catch(e){}}
+f();setInterval(f,1500)})();
+</script>
 </body>
 </html>

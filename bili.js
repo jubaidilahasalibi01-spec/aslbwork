@@ -692,6 +692,27 @@ var CSS=`
 .lvo{display:block;margin-top:3px;font:600 11px/1.35 "Plus Jakarta Sans",system-ui,sans-serif;color:#ffd48a;letter-spacing:.01em;white-space:normal;word-break:break-word}
 .lvo.ok{color:#8fe3b0}
 @media print{.w{display:none!important}}
+
+/* ===== batch: garis biru header bergelembung pelan (warna sama dgn gelombang utama) ===== */
+.cov:after{height:2px;background:linear-gradient(90deg,transparent,#5fd0ff 10%,#4b8cff 26%,#8db6ff 42%,#a9a6ff 58%,#c2a3ff 74%,#8b5cf6 90%,transparent);background-size:220% 100%;animation:covFlow 9s linear infinite;box-shadow:0 0 12px rgba(95,160,255,.8),0 0 20px rgba(139,92,246,.3)}
+.cov:before{content:"";position:absolute;left:0;right:0;bottom:-6px;height:12px;pointer-events:none;z-index:1;background:radial-gradient(circle at 9% 50%,rgba(95,208,255,.9) 0 2.4px,transparent 3.6px),radial-gradient(circle at 24% 50%,rgba(141,182,255,.85) 0 1.8px,transparent 3px),radial-gradient(circle at 41% 50%,rgba(169,166,255,.9) 0 2.8px,transparent 4px),radial-gradient(circle at 58% 50%,rgba(194,163,255,.85) 0 2px,transparent 3.2px),radial-gradient(circle at 74% 50%,rgba(139,92,246,.9) 0 2.6px,transparent 3.8px),radial-gradient(circle at 90% 50%,rgba(95,208,255,.85) 0 2px,transparent 3.2px);animation:covBub 6s ease-in-out infinite}
+.sp .cov:before{animation-duration:3.4s}
+@keyframes covFlow{to{background-position:-220% 0}}
+@keyframes covBub{0%,100%{transform:translateY(1px);opacity:.5}50%{transform:translateY(-3px);opacity:.95}}
+@media (prefers-reduced-motion:reduce){.cov:before,.cov:after{animation:none!important}}
+/* ===== batch: menu titik tiga muncul di SAMPING KIRI tombol ===== */
+.row{position:relative}
+.mr{display:none;position:absolute;z-index:7;flex-direction:column;gap:2px;width:176px;margin:0;padding:6px;border-radius:16px;background:linear-gradient(180deg,#0c2068,#071448);border:1px solid rgba(120,160,255,.38);box-shadow:0 14px 34px -8px rgba(0,0,0,.7),0 0 0 1px rgba(75,140,255,.12)}
+.mr.open{display:flex;animation:mrIn .16s ease-out}
+@keyframes mrIn{from{opacity:0;transform:translateX(10px) scale(.97)}to{opacity:1;transform:none}}
+.mr button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#eaf1ff;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif}
+.mr button:hover{background:rgba(75,140,255,.2);color:#fff;border:0}
+.mr button.del{color:#ff9aa8}.mr button.del:hover{background:rgba(239,68,68,.2);color:#ffd0d6;border:0}
+/* ===== batch: tombol keluar akun di dashboard (kiri bawah) ===== */
+.dfo{margin-top:auto;padding:10px 12px 14px;border-top:1px solid rgba(120,160,255,.14)}
+.dout{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,120,140,.45);background:rgba(255,90,120,.1);color:#ffb4c0;font:700 12.5px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;transition:.18s}
+.dout:hover{background:rgba(255,90,120,.22);color:#fff}
+.dout svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 `;
 /* LOGO BILI: tas dalam segi enam (sama dengan logo di layar Masuk web). k = akhiran id supaya tiap salinan punya gradien sendiri */
 function LOGO(k){
@@ -723,7 +744,7 @@ var HTML='<div class="w">'+
  '<div class="tip" id="tip">Tanya Bili ✨</div>'+
  '<div class="scrim" id="scrim"></div>'+
  '<section class="panel" id="panel" role="dialog" aria-label="Bili Assistant">'+
-  '<aside class="dash" id="dash"><div class="dh"><b>TOPIK SAYA</b><small id="dwho"></small></div><button class="dn" id="dNew" type="button">＋ Percakapan baru</button><div class="dl" id="dsl"></div><div class="df">Topik tersimpan rapi di akunmu dan bisa dibuka lagi kapan saja.</div></aside>'+
+  '<aside class="dash" id="dash"><div class="dh"><b>TOPIK SAYA</b><small id="dwho"></small></div><button class="dn" id="dNew" type="button">＋ Percakapan baru</button><div class="dl" id="dsl"></div><div class="df">Topik tersimpan rapi di akunmu dan bisa dibuka lagi kapan saja.</div><div class="dfo"><button class="dout" id="dOut" type="button"><svg viewBox="0 0 24 24"><path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg>Keluar akun</button></div></aside>'+
   '<div class="dscrim" id="dscrim"></div>'+
   '<div class="main">'+
   '<div class="cov"><div class="top">'+
@@ -830,6 +851,17 @@ var ICO={
   sp:'<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 5.5a9 9 0 010 13"/></svg>',
   mo:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>'};
 function ib(attr,cls,label,svg){return '<button type="button" class="'+cls+'" '+attr+' aria-label="'+label+'" title="'+label+'">'+svg+'</button>'}
+function closeMr(){try{Array.prototype.forEach.call(msgsEl.querySelectorAll('.mr.open'),function(x){x.classList.remove('open')})}catch(e){}}
+function placeMr(mr,btn){
+  try{
+    var row=mr.parentNode,rr=row.getBoundingClientRect(),br=btn.getBoundingClientRect(),w=mr.offsetWidth||176,h=mr.offsetHeight||200;
+    var left=(br.left-rr.left)-w-8;if(left<-rr.left+6)left=-rr.left+6; /* tetap di dalam layar */
+    var top=(br.top-rr.top)+br.height/2-h/2;
+    mr.style.left=left+'px';mr.style.top=top+'px';mr.style.right='auto';
+    var mb=msgsEl.getBoundingClientRect(),mm=mr.getBoundingClientRect();
+    if(mm.bottom>mb.bottom-6)mr.style.top=(top-(mm.bottom-mb.bottom+10))+'px';
+    mm=mr.getBoundingClientRect();if(mm.top<mb.top+6)mr.style.top=(parseFloat(mr.style.top)+(mb.top-mm.top+10))+'px';
+  }catch(e){}}
 function iconRow(m,last){
   var id=esc(m.i),ok=m.s!=='e',idx=S.msgs.indexOf(m),prev=idx>0?S.msgs[idx-1]:null,h='<div class="ia">';
   if(ok&&m.i!=='welcome')h+=ib('data-fb="u:'+id+'"','fb'+(m.fb==='u'?' on':''),'Jawaban membantu',ICO.up)+ib('data-fb="d:'+id+'"','fb dn'+(m.fb==='d'?' on':''),'Jawaban kurang tepat',ICO.up);
@@ -838,7 +870,13 @@ function iconRow(m,last){
   if(V.ok&&ok)h+=ib('data-say="'+id+'"','spk','Dengarkan jawaban',ICO.sp);
   if(m.i!=='welcome')h+=ib('data-mo="'+id+'"','','Opsi lainnya',ICO.mo);
   h+='</div>';
-  if(m.i!=='welcome')h+='<div class="mr" data-mr="'+id+'"><button type="button" data-ed="'+id+'">Edit</button><button type="button" class="del" data-rm="'+id+'">Hapus</button></div>';
+  if(m.i!=='welcome')h+='<div class="mr" data-mr="'+id+'">'+
+    '<button type="button" data-cp="'+id+'">Salin teks</button>'+
+    '<button type="button" data-sh="'+id+'">Bagikan</button>'+
+    (V.ok&&ok?'<button type="button" data-say="'+id+'">Dengarkan</button>':'')+
+    (last&&prev&&prev.r==='u'?'<button type="button" data-rg="'+id+'">Buat ulang</button>':'')+
+    '<button type="button" data-ed="'+id+'">Edit</button>'+
+    '<button type="button" class="del" data-rm="'+id+'">Hapus</button></div>';
   return h}
 function bubble(m,last){
   var h='<div class="row '+m.r+'"><div class="bb">'+fmt(m.t)+'</div>';
@@ -880,8 +918,7 @@ function setSync(v){S.sync=v;drawAcc()}
 function drawAcc(){
   if(S.user){
     var st=S.sync==='saving'?'menyimpan…':S.sync==='err'?'belum bisa menyimpan ke akun — chat tetap aman di perangkat ini':'tersimpan ✓';
-    acc.innerHTML='<span>Masuk sebagai <b>'+esc(S.user.email)+'</b><br>Obrolan '+st+'</span><button type="button" id="bOut">Keluar</button>';
-    var o=$(acc,'#bOut');if(o)o.onclick=function(){ask('Keluar dari akun? Obrolan di perangkat ini akan dihapus (yang di akun tetap tersimpan).',doLogout)}
+    acc.innerHTML='<span>Masuk sebagai <b>'+esc(S.user.email)+'</b><br>Obrolan '+st+'</span>';
   }else{
     acc.innerHTML='<span>Chat tersimpan di <b>browser ini</b>. Masuk agar tersimpan di <b>akun Google</b>-mu (aman walau ganti HP).</span><button type="button" id="bIn">Masuk</button>';
     var i=$(acc,'#bIn');if(i)i.onclick=openLogin}}
@@ -960,7 +997,7 @@ function stopSpeak(){V.id++;try{if(V.src){V.src.onended=null;V.src.stop()}}catch
 /* ---- SUARA UTAMA: pria natural & tegas (Gemini TTS lewat api/tts.js). Kalau gagal -> suara bawaan browser ---- */
 var AU=null,ttsDown=0;
 var SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-function auEl(){if(!AU){AU=new Audio();AU.preload='auto'}return AU}
+function auEl(){if(!AU){AU=new Audio();AU.preload='auto';AU.__ok=true}return AU}
 function pcmToWav(b64,rate){
   var bin=atob(b64),n=bin.length,buf=new ArrayBuffer(44+n),v=new DataView(buf),i;
   function ws(o,t){for(var k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))}
@@ -1008,7 +1045,7 @@ async function playClip(c){
       if(cx.state==='running'){
         return await new Promise(function(res){
           var buf=cx.createBuffer(1,c.f.length,c.rate),g=cx.createGain(),src=cx.createBufferSource();
-          buf.getChannelData(0).set(c.f);src.buffer=buf;g.gain.value=c.gain;src.connect(g);g.connect(cx.destination);
+          buf.getChannelData(0).set(c.f);src.buffer=buf;src.__ok=true;g.gain.value=c.gain;src.connect(g);g.connect(cx.destination);
           V.src=src;V.res=res;
           src.onended=function(){V.src=null;V.res=null;res('end')};
           src.start(0)})}
@@ -1023,7 +1060,7 @@ function playUrl(u){return new Promise(function(res){var a=auEl();a.onended=func
 async function cloudSpeak(t,lang,my){
   if(!canAudio)return'fail';
   var q=ttsChunks(t),ac=new AbortController(),started=false,i=0;V.ac=ac;V.err='';vstSet('Menyiapkan suara Gemini\u2026');
-  function get(x){var tm=setTimeout(function(){ac.abort()},20000);return ttsFetch(x,lang,ac.signal).finally(function(){clearTimeout(tm)})}
+  function get(x){var tm=setTimeout(function(){ac.abort()},45000);return ttsFetch(x,lang,ac.signal).finally(function(){clearTimeout(tm)})}
   var next=get(q[0]);next.catch(function(){});
   try{
     while(i<q.length){
@@ -1086,7 +1123,7 @@ function speak(raw,done){
     if(r==='fail'){ttsDown=Date.now()+45000;ttsHint();browserSpeak(t,lang,my,fin);return}
     setSp(false);fin()})}
 function unlockVoice(){
-  try{var cx=acx();if(cx){if(cx.state==='suspended')cx.resume();var b0=cx.createBuffer(1,1,22050),s0=cx.createBufferSource();s0.buffer=b0;s0.connect(cx.destination);s0.start(0)}}catch(e){}
+  try{var cx=acx();if(cx){if(cx.state==='suspended')cx.resume();var b0=cx.createBuffer(1,1,22050),s0=cx.createBufferSource();s0.buffer=b0;s0.connect(cx.destination);s0.__ok=true;s0.start(0)}}catch(e){}
   if(V.unl)return;V.unl=1;
   try{if(canAudio){var a=auEl();a.src=SILENT;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}}catch(e){}
   if(!V.syn)return;
@@ -1273,6 +1310,10 @@ function submit(){var v=ta.value;ta.value='';grow();syncCp();send(v)}
 fab.addEventListener('click',openPanel);
 scrim.addEventListener('click',closePanel);
 $(root,'#bMenu').addEventListener('click',function(){panel.classList.toggle('dsh')});
+msgsEl.addEventListener('click',function(e){var inMr=e.target.closest&&e.target.closest('.mr'),isMo=e.target.closest&&e.target.closest('button[data-mo]');
+  if(inMr&&e.target.closest('button'))setTimeout(closeMr,0);else if(!inMr&&!isMo)closeMr()});
+msgsEl.addEventListener('scroll',closeMr,{passive:true});
+var dOutB=$(root,'#dOut');if(dOutB)dOutB.addEventListener('click',function(){ask('Keluar dari akun? Obrolan di perangkat ini akan dihapus (yang di akun tetap tersimpan).',doLogout)});
 $(root,'#dscrim').addEventListener('click',dashClose);
 $(root,'#dNew').addEventListener('click',newChat);
 dsl.addEventListener('click',function(e){var d=e.target.closest('button[data-d]');if(d){e.stopPropagation();delThread(d.getAttribute('data-d'));return}var t=e.target.closest('.dt');if(t)openThread(t.getAttribute('data-t'))});
@@ -1314,7 +1355,11 @@ msgsEl.addEventListener('click',function(e){
   var rgb=e.target.closest('button[data-rg]');
   if(rgb){regen(rgb.getAttribute('data-rg'));return}
   var mob=e.target.closest('button[data-mo]');
-  if(mob){var mrow=msgsEl.querySelector('[data-mr="'+mob.getAttribute('data-mo')+'"]');if(mrow)mrow.classList.toggle('open');return}
+  if(mob){var mrow=msgsEl.querySelector('[data-mr="'+mob.getAttribute('data-mo')+'"]');
+    if(mrow){var was=mrow.classList.contains('open');closeMr();if(!was){mrow.classList.add('open');placeMr(mrow,mob)}}return}
+  var shb=e.target.closest('button[data-sh]');
+  if(shb){var shid=shb.getAttribute('data-sh'),shm=null;S.msgs.forEach(function(x){if(x.i===shid)shm=x});
+    if(shm){if(navigator.share){navigator.share({text:String(shm.t||'')}).catch(function(){})}else copyText(shm.t)}return}
   var rb=e.target.closest('button[data-say]');
   if(rb){var id=rb.getAttribute('data-say'),mm=null;S.msgs.forEach(function(x){if(x.i===id)mm=x});unlockVoice();
     if(panel.classList.contains('sp')&&V.cur===id){stopSpeak();return}
