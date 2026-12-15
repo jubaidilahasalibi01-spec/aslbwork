@@ -35,7 +35,7 @@ const DEFAULT_ORIGINS = [
 const limiter = createLimiter({
   name: 'tts',
   perMinute: 20, /* potongan suara per IP per menit */
-  perDay: 30, /* potongan suara per IP per hari (dikecilkan supaya pengunjung lain tetap kebagian suara Gemini) */
+  perDay: 80, /* potongan suara per IP per hari (dikecilkan supaya pengunjung lain tetap kebagian suara Gemini) */
   globalPerDay: 1500, /* TOTAL potongan suara semua pengunjung per hari */
   tight: [[0.6, 20], [0.85, 12]]
 });
@@ -43,7 +43,7 @@ const limiter = createLimiter({
 /* satu kali panggilan ke Gemini TTS 3.8 (Interactions API). Teks dibacakan apa adanya. */
 async function synthInteractions(model, key, text) {
   const ac = new AbortController();
-  const tm = setTimeout(() => ac.abort(), 15000);
+  const tm = setTimeout(() => ac.abort(), 9000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
@@ -198,6 +198,22 @@ module.exports = async (req, res) => {
   if (req.method === 'GET' && req.query && req.query.ping !== undefined) {
     /* cek cepat tanpa memakai kuota: buka https://aslbworks.vercel.app/api/tts?ping=1 */
     return res.status(200).json({ ok: true, voice: VOICE, models: MODELS, key: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), way: WIN });
+  }
+  if (req.method === 'GET' && req.query && req.query.test !== undefined) {
+    /* TES NYATA: https://aslbworks.vercel.app/api/tts?test=1 — memanggil Gemini sekali (memakai 1 jatah) dan melaporkan hasilnya */
+    const now = Date.now();
+    if (now - (global.__ttsTestAt || 0) < 30000) return res.status(429).json({ error: 'tunggu 30 detik lalu coba lagi' });
+    global.__ttsTestAt = now;
+    const k = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    if (!k) return res.status(500).json({ ok: false, error: 'GEMINI_API_KEY belum terpasang di Vercel' });
+    const t1 = Date.now();
+    const tries = [];
+    for (const model of MODELS) {
+      const out = await synth(model, k, 'Halo, ini tes suara Bili.', t1);
+      tries.push({ model, ok: !!out.data, status: out.status || 200, detail: out.detail || '', ms: Date.now() - t1 });
+      if (out.data) break;
+    }
+    return res.status(200).json({ ok: tries.some((x) => x.ok), cara: WIN, ms: Date.now() - t1, tries });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!okOrigin) return res.status(403).json({ error: 'origin' });
