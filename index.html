@@ -1042,18 +1042,19 @@ select.pmI{border-color:rgba(215,225,246,.55)!important}
  for(i=0;i<22;i++){h+='<span class="tw'+(i%2?' g':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;--d:'+(2+Math.random()*3).toFixed(1)+'s;--w:'+(Math.random()*2.5).toFixed(1)+'s"></span>'}
  box.innerHTML=h;
  var done=false;
+ try{el.getAnimations({subtree:true}).forEach(function(a){a.playbackRate=1.8})}catch(e){}
  function close(){if(done)return;done=true;el.classList.add('out');setTimeout(function(){['introSplash','introCss','introJs'].forEach(function(k){var n=document.getElementById(k);if(n&&n.parentNode)n.parentNode.removeChild(n)})},900)}
- var t0=Date.now(),MIN=3500;
+ var t0=Date.now(),MIN=2000;
  function skinReady(){return !!(document.getElementById('coverWrap')||document.getElementById('moonWrap'))}
  function urlOf(bg){var i=bg.indexOf('url(');if(i<0)return'';var j=bg.indexOf(')',i);return bg.slice(i+4,j).trim().replace(/^["']|["']$/g,'')}
- function settle(cb){var fired=0,go=function(){if(fired++)return;cb()};setTimeout(go,25000);var T=[];T.push(new Promise(function(res){var n=0;(function p(){if(skinReady()||++n>240)res();else setTimeout(p,100)})()}));
+ function settle(cb){var fired=0,go=function(){if(fired++)return;cb()};setTimeout(go,5000);var T=[];T.push(new Promise(function(res){var n=0;(function p(){if(skinReady()||++n>50)res();else setTimeout(p,100)})()}));
   try{T.push(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve())}catch(e){}
   try{['coverWrap','moonWrap','mapMove'].forEach(function(id){var n=document.getElementById(id);if(!n)return;var u=urlOf(getComputedStyle(n).backgroundImage||'');if(!u)return;
    T.push(new Promise(function(res){var im=new Image();im.onload=im.onerror=function(){res()};im.src=u;try{im.decode&&im.decode().then(res,res)}catch(e){res()}}))})}catch(e){}
   Promise.all(T.map(function(p){return Promise.resolve(p).catch(function(){})})).then(function(){requestAnimationFrame(function(){requestAnimationFrame(go)})},go)}
  function ready(){settle(function(){setTimeout(close,Math.max(0,MIN-(Date.now()-t0)))})}
  if(document.readyState==='complete')ready();else window.addEventListener('load',ready);
- setTimeout(close,30000);
+ setTimeout(close,9000);
  el.addEventListener('click',function(){if(skinReady())close()});
 })();
 </script>
@@ -2015,7 +2016,7 @@ try{const n=D.projects.length;D.projects=D.projects.filter(p=>!(SEEDT.includes(p
 function pjHeader(){
  const p=$('projects'),g=$('displayProjectsGrid');if(!p||!g||$('pjHead'))return;
  const h=p.querySelector('h2'),hd=h&&h.closest('div');if(hd&&hd!==g&&!hd.contains(g))hd.style.display='none';
- g.insertAdjacentHTML('beforebegin','<div id="pjHead"><p class="pjLbl">PORTFOLIO SHOWCASE</p><h2>PROYEK</h2><p class="pjSub">Proyek dan proyek yang telah dibuat.</p></div>');
+ g.insertAdjacentHTML('beforebegin','<div id="pjHead"><p class="pjLbl">PORTFOLIO SHOWCASE</p><h2>PROYEK</h2><p class="pjSub">Proyek yang telah dibuat.</p></div>');
 }
 fixProj=function(){document.querySelectorAll('#displayProjectsGrid .pjc').forEach((c,i)=>{
  const x=D.projects[i]||{},t=c.querySelector('.pjThumb');
@@ -2047,7 +2048,7 @@ addEventListener('resize',()=>{if(!$('cvModal').classList.contains('hidden'))fit
 
 pjHeader=function(){
  const p=$('projects'),g=$('displayProjectsGrid');if(!p||!g)return;
- if(!$('pjHead'))g.insertAdjacentHTML('beforebegin','<div id="pjHead"><p class="pjLbl">PORTFOLIO SHOWCASE</p><h2>PROYEK</h2><p class="pjSub">Proyek dan proyek yang telah dibuat.</p></div>');
+ if(!$('pjHead'))g.insertAdjacentHTML('beforebegin','<div id="pjHead"><p class="pjLbl">PORTFOLIO SHOWCASE</p><h2>PROYEK</h2><p class="pjSub">Proyek yang telah dibuat.</p></div>');
  let e=g.previousElementSibling;while(e){if(e.id!=='pjHead')e.style.display='none';e=e.previousElementSibling}
  const w=g.parentElement;if(w&&w!==p){let q=w.previousElementSibling;while(q){if(q.id!=='pjHead')q.style.display='none';q=q.previousElementSibling}}
 };
@@ -7094,7 +7095,7 @@ function s(){H.classList.toggle('cvOpen',!m.classList.contains('hidden'))}
 try{new MutationObserver(s).observe(m,{attributes:true,attributeFilter:['class']})}catch(e){}s()})();
 </script>
 <!-- AI Bili: file terpisah (bili.js). Hapus baris ini kalau mau mematikan AI. -->
-<script src="bili.js?v=20261215c" charset="utf-8" defer></script>
+<script src="bili.js?v=20261215i" charset="utf-8" defer></script>
 <style id="roleGrad">
 /* "Web • Tjkt": warna sama seperti "SALIBI HERE" — putih di kiri, ungu di kanan */
 html body #gatewayScreen #gwRole,html[data-cover] body #gatewayScreen #gwRole,html body #introSplash .tag{
@@ -7335,5 +7336,80 @@ html body #pfProf .pfTx b{display:none!important}
 html body #pfProf .pfTx small{font-size:10px!important;white-space:nowrap}
 html body #pfProf .pfTx u{font-size:10px!important;margin-right:8px!important}
 </style>
+<style id="pfV6Css">
+/* papan status Home: pas dengan teks, tidak panjang */
+html body .bdgPill{padding:6px 14px!important;gap:6px!important;margin-top:0!important}
+html body #displayBadge{font-size:11px!important;letter-spacing:.08em!important}
+/* topik pesan & foto profil: kecil dan rapi */
+html body #gTopics{margin:4px 12px 0!important}
+html body #gTopBtn{font-size:11px!important;padding:5px 10px!important;border-radius:11px!important;max-width:80%!important;gap:6px!important}
+html body #gTopBtn #gTopL,html body #gTopBtn #gTopV{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #gTopRow{display:flex;flex-wrap:wrap;gap:5px}
+html body #gTopRow button{font-size:11px!important;padding:5px 10px!important;border-radius:10px!important}
+html body #pfAvBtn{width:24px!important;height:24px!important}
+html body #pfProf{margin:6px 12px 6px!important}
+</style>
+<script id="pfV6Js">
+(function(){function f(){try{
+var s=document.getElementById('sideNav');if(s){var b=document.getElementById('sbOutBtn'),c=s.querySelector('.pfCopy');if(b&&c&&b.nextElementSibling!==c&&c.parentNode===s&&b.parentNode===s)s.insertBefore(b,c)}
+var bd=document.getElementById('displayBadge'),pill=bd&&bd.parentElement,ph=document.getElementById('displayPhoto'),card=ph&&ph.closest('div.relative'),wrap=card&&card.parentElement;
+if(wrap&&pill&&pill.parentElement!==wrap){wrap.style.flexDirection='column';wrap.style.alignItems='center';wrap.style.gap='22px';wrap.appendChild(pill)}
+}catch(e){}}
+f();setInterval(f,900)})();
+</script>
+<style id="pfV7Css">
+/* keterbacaan: lapisan gelap tipis di atas sampul terang, teks & ikon diberi pelindung kontras */
+#pfScrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(2,6,22,.20) 0%,rgba(2,6,22,.34) 45%,rgba(2,6,22,.46) 100%)}
+html body section :where(p,li,label,small,h2,h3,h4,dt,dd,figcaption){text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 10px rgba(0,0,0,.35)}
+html body .cyan-gradient-text,html body .gw2,html body [class*="gradient-text"],html body [class*="text-gradient"]{text-shadow:none!important;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+html body .text-gray-400{color:#c4cde2!important}
+html body .text-gray-500{color:#aeb9d2!important}
+html body :is(section,header,#sideNav) svg:not([width="0"]){filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+html body :is(section,header) img.lg,html body header a>div{filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+@media (prefers-contrast:more){#pfScrim{background:linear-gradient(180deg,rgba(2,6,22,.4),rgba(2,6,22,.6))}}
+</style>
+<script id="pfV7Js">
+(function(){try{if(!document.getElementById('pfScrim')){var d=document.createElement('div');d.id='pfScrim';d.setAttribute('aria-hidden','true');document.body.insertBefore(d,document.body.firstChild)}}catch(e){}})();
+</script>
+<style id="heroTweaks">
+/* ===== 1. KARTU PROYEK: persegi panjang ke samping, lebih ke kotak (teks & data tidak diubah) ===== */
+html body #displayProjectsGrid .pjRow>.pjc{display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1fr)!important;grid-template-rows:repeat(14,auto)!important;column-gap:16px!important;row-gap:0!important;align-content:start;align-items:start;padding:14px!important;min-width:0!important;box-sizing:border-box!important;flex:0 0 520px!important}
+@media(max-width:639px){html body #displayProjectsGrid .pjRow>.pjc{flex:0 0 min(500px,calc(88vw / .6))!important}}
+html body #displayProjectsGrid .pjRow>.pjc>*{grid-column:2!important;margin:9px 0 0!important}
+html body #displayProjectsGrid .pjRow>.pjc>.pfVid,html body #displayProjectsGrid .pjRow>.pjc>.pjThumb{grid-column:1!important;grid-row:1 / 15!important;margin:0!important;align-self:stretch!important;aspect-ratio:auto!important;height:auto!important;min-height:200px}
+html body #displayProjectsGrid .pjRow>.pjc>.pfCat{justify-self:center!important}
+html body #displayProjectsGrid .pjRow>.pjc>.pfVid+*,html body #displayProjectsGrid .pjRow>.pjc>.pjThumb+*{margin-top:0!important}
+html body #displayProjectsGrid .pjRow>.pjc:not(:has(>.pfVid,>.pjThumb)){grid-template-columns:minmax(0,1fr)!important}
+html body #displayProjectsGrid .pjRow>.pjc:not(:has(>.pfVid,>.pjThumb))>*{grid-column:1!important}
+html body #displayProjectsGrid .pjRow>.pjc:not(:has(>.pfVid,>.pjThumb))>:first-child{margin-top:0!important}
+/* ===== 2. PAPAN STATUS (SIAP MAGANG ...): dua jalur ===== */
+html body div:has(>#displayBadge){display:none!important}
+.pillX{display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;box-sizing:border-box;min-width:min(78vw,272px);max-width:100%;padding:6px 14px;border-radius:999px;background:rgba(14,30,66,.45);border:1.5px solid rgba(206,217,241,.5);box-shadow:0 0 18px rgba(107,137,245,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pillX .pillTxt{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;line-height:1.4;color:#d9e3fb;will-change:transform,opacity;animation:pfBdg 8s cubic-bezier(.4,.1,.6,.9) infinite}
+.pillX.pillOff{display:none!important}
+@media (prefers-reduced-motion:reduce){.pillX .pillTxt{animation:none}}
+@media(min-width:1024px){#pillMob{display:none!important}#pillDesk{margin-top:12px}}
+@media(max-width:1023px){#pillDesk{display:none!important}}
+</style>
+<script id="pillDual">
+/* Papan status dibuat dua jalur dari teks status yang sama:
+   #pillMob  = HP/tablet tegak (<1024px): di bawah kartu, di atas "HEY SALIBI HERE"
+   #pillDesk = laptop/desktop (>=1024px): di bawah kutipan "Terus belajar..." */
+(function(){
+ function mk(id){var p=document.createElement('div');p.id=id;p.className='pillX';var s=document.createElement('span');s.className='pillTxt';p.appendChild(s);return p}
+ function sync(){try{
+  var o=document.getElementById('displayBadge'),left=document.querySelector('#home .lg\\:col-span-7');
+  if(!o||!left)return;
+  var txt=(o.textContent||'').trim(),par=o.parentElement;
+  var empty=!txt||(par&&par.getAttribute('data-empty')==='1');
+  var m=document.getElementById('pillMob'),d=document.getElementById('pillDesk');
+  if(!m)m=mk('pillMob');if(!d)d=mk('pillDesk');
+  if(left.firstElementChild!==m)left.insertBefore(m,left.firstChild);
+  if(left.lastElementChild!==d)left.appendChild(d);
+  [m,d].forEach(function(p){var s=p.firstChild;if(s.textContent!==txt)s.textContent=txt;p.classList.toggle('pillOff',!!empty)});
+ }catch(e){}}
+ sync();setInterval(sync,600);window.addEventListener('resize',sync);
+})();
+</script>
 </body>
 </html>

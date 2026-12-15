@@ -20,12 +20,13 @@ var MAX_KEEP=80;          /* jumlah pesan yang disimpan */
 var MAX_LEN=300;          /* panjang maksimal satu pertanyaan */
 var AI_PER_HOUR=8;        /* batas tanya AI per jam (per pengunjung) */
 var AI_PER_DAY=20;        /* batas tanya AI per hari (per pengunjung) */
-var TTS_PER_HOUR=12;      /* batas pemakaian suara Gemini per jam (per pengunjung; tiap potongan kalimat dihitung 1) */
-var TTS_PER_DAY=25;       /* batas pemakaian suara Gemini per hari (per pengunjung) */
+var TTS_PER_HOUR=30;      /* batas pemakaian suara Gemini per jam (per pengunjung; tiap potongan kalimat dihitung 1) */
+var TTS_PER_DAY=80;       /* batas pemakaian suara Gemini per hari (per pengunjung) */
 var AI_ENABLED=true;      /* false = AI Gemini dimatikan total (jawaban cepat tetap jalan) — saklar darurat */
 var AUTO_READ=false;      /* false = jawaban hasil KETIK tidak dibacakan otomatis. Suara hanya di mode suara (tombol gelombang) dan saat ikon speaker di bawah jawaban diketuk */
 var TTS_MAX_CHARS=380;    /* panjang maksimal teks yang dibacakan per jawaban (1 permintaan Gemini). Server membatasi 400 */
-var CLOUD_ONLY=true;      /* false = Gemini selalu dicoba PERTAMA; hanya kalau jatah/gangguan Gemini, dipakai suara pria bawaan browser sebagai cadangan, lalu otomatis kembali ke Gemini begitu jatahnya pulih. true = hanya Gemini */
+var PREFETCH=true;        /* true = suara jawaban disiapkan di latar belakang begitu jawaban muncul, jadi saat speaker diketuk langsung berbunyi (memakai jatah Gemini tiap jawaban). false = baru dibuat saat diketuk */
+var CLOUD_ONLY=false;     /* false = Gemini selalu dicoba PERTAMA; hanya kalau jatah/gangguan Gemini, dipakai suara pria bawaan browser sebagai cadangan, lalu otomatis kembali ke Gemini begitu jatahnya pulih. true = hanya Gemini */
 var CLOUD_VOICE=true;     /* false = suara jawaban pakai suara bawaan browser saja (tanpa Gemini TTS) */
 var LIVE_IDLE_MS=45000;   /* mode suara: kalau pengunjung tidak bicara selama 45 detik, ditutup otomatis + Bili menjelaskan lewat teks */
 var LIVE_MAX_TURNS=6;     /* batas giliran bicara dalam satu sesi mode suara */
@@ -62,11 +63,11 @@ function resetInfo(){
     var off=laAsUtc-Math.floor(now.getTime()/1000)*1000;
     var next=Date.UTC(p.year,p.month-1,p.day+1,0,0,0)-off;
     var t=new Date(next);
-    var wib=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t).replace(':','.');
-    var dk=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'});
+    var wib=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(t).replace(':','.');
+    var dk=new Intl.DateTimeFormat('en-CA');
     var word=dk.format(t)===dk.format(now)?'hari ini':'besok';
-    return{ts:next,wib:wib,word:word}
-  }catch(e){return{ts:Date.now()+6*3600e3,wib:'15.00',word:'besok'}}}
+    return{ts:next,wib:wib,word:word,tz:tzTag(t)}
+  }catch(e){return{ts:Date.now()+6*3600e3,wib:hhmm(Date.now()+6*3600e3),word:'hari ini',tz:tzTag()}}}
 
 /* ============ STATE ============ */
 var S={msgs:[],open:false,busy:false,user:null,sync:'off',last:0,threads:[],tid:null};
@@ -353,7 +354,7 @@ function aiLimit(){ /* '' = boleh, 'hour' / 'day' = kena batas */
   return''}
 function aiSpend(){var a=readHour();a.push(Date.now());lsSet(LS_AI,JSON.stringify(a));lsSet(LS_DAY,JSON.stringify({d:todayKey(),n:readDay()+1}));drawQuota()}
 function quotaMsg(){var r=resetInfo();
-  return 'Jatah gratis AI hari ini sudah habis 😴\nCoba lagi **'+r.word+' jam '+r.wib+' WIB** ya. Sementara itu aku masih bisa jawab soal harga, CV, cara beli, suara, dan kontak.'}
+  return 'Jatah gratis AI hari ini sudah habis 😴\nCoba lagi **'+r.word+' jam '+r.wib+' '+tzTag()+'** ya. Sementara itu aku masih bisa jawab soal harga, CV, cara beli, suara, dan kontak.'}
 /* --- pemutus otomatis: kalau Gemini bilang penuh, berhenti memanggil sementara (makin lama kalau berulang), tidak menembak terus --- */
 function brkGet(k){var o=null;try{o=JSON.parse(lsGet(k)||'null')}catch(e){}if(!o||typeof o!=='object')o={u:0,n:0,t:0};if(Date.now()-(o.t||0)>6*3600e3)o.n=0;return o}
 function brkOn(k){return brkGet(k).u>Date.now()}
@@ -379,13 +380,13 @@ async function askAI(voice,opt){
   if(until>Date.now())return{t:quotaMsg(),e:1};
   if(!aiReady())return{t:'Bagian Assistant-ku belum disambungkan oleh Salibi 🔌 Tapi pertanyaan soal harga, CV, cara beli, suara, dan kontak tetap bisa kujawab. Untuk hal lain, kirim pesan lewat ☰ → **Kontak & Kirim Pesan**.',e:1};
   var lim=aiLimit();
-  if(lim==='day')return{t:'Jatah tanya AI-mu hari ini sudah habis (maks. '+AI_PER_DAY+' per hari) 🙏 Aktif lagi **besok jam '+hhmm(nextMidnight())+' WIB**. Pertanyaan soal web ini (harga, CV, cara beli, kontak) tetap bisa kujawab langsung.',e:1};
-  if(lim==='hour')return{t:'Jatah tanya AI jam ini habis (maks. '+AI_PER_HOUR+' per jam) 😅 Aktif lagi **jam '+hhmm(readHour()[0]+3600e3)+' WIB**. Pertanyaan soal web ini (harga, CV, cara beli, kontak) tetap bisa kujawab langsung.',e:1};
+  if(lim==='day')return{t:'Jatah tanya AI-mu hari ini sudah habis (maks. '+AI_PER_DAY+' per hari) 🙏 Aktif lagi **besok jam '+hhmm(nextMidnight())+' '+tzTag()+'**. Pertanyaan soal web ini (harga, CV, cara beli, kontak) tetap bisa kujawab langsung.',e:1};
+  if(lim==='hour')return{t:'Jatah tanya AI jam ini habis (maks. '+AI_PER_HOUR+' per jam) 😅 Aktif lagi **jam '+hhmm(readHour()[0]+3600e3)+' '+tzTag()+'**. Pertanyaan soal web ini (harga, CV, cara beli, kontak) tetap bisa kujawab langsung.',e:1};
   var hist=S.msgs.filter(function(m){return m.s!=='e'&&m.i!=='welcome'}).slice(-6).map(function(m){return{role:m.r==='u'?'user':'model',text:m.t}});
   var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},(opt.image||opt.userImage)?46000:36000);
   try{
     var post=async function(url,body){var rr=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});var jj={};try{jj=await rr.json()}catch(e){}return{r:rr,j:jj}};
-    var web='Web: '+location.origin+'\n'+buildCtx();
+    var web='Web: '+location.origin+'\n'+buildCtx()+localNowCtx();
     var base=SCOPE+'\n'+(opt.extra?opt.extra+'\n':'')+web; /* hanya untuk api/look (membaca foto) */
     var o1=opt.userImage?await post(BILI_API,{messages:hist,ctx:web,hint:opt.extra||'',voice:!!voice,image:opt.userImage}):opt.image?await post(BILI_LOOK,{messages:hist,ctx:base,voice:!!voice,image:opt.image}):await post(BILI_API,{messages:hist,ctx:web,hint:opt.extra||'',voice:!!voice});
     if(opt.image&&!(o1.r.ok&&o1.j.text)&&o1.r.status!==429){ /* api/look belum terpasang / gagal -> jawab tanpa foto, jujur */
@@ -428,7 +429,10 @@ function loadFS(){
   return cloud.fsP}
 function pushCloud(){
   if(!cloud.ref)return Promise.resolve();
-  var data={msgs:S.msgs.filter(function(m){return m.s!=='e'}).slice(-MAX_KEEP).map(cleanMsg).filter(Boolean),threads:packThreads(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  var pk={msgs:S.msgs.filter(function(m){return m.s!=='e'}).slice(-MAX_KEEP).map(cleanMsg).filter(Boolean),threads:packThreads()};
+  var js=JSON.stringify(pk);
+  while(js.length>280000&&pk.threads&&pk.threads.length>1){pk.threads.pop();js=JSON.stringify(pk)}
+  var data={d:js,t:firebase.database.ServerValue.TIMESTAMP};
   setSync('saving');
   return cloud.ref.set(data).then(function(){setSync('ok')}).catch(function(e){console.warn('[Bili] simpan akun gagal',e&&e.code);setSync('err')})}
 function schedulePush(){if(!cloud.ref)return;clearTimeout(cloud.tmr);cloud.tmr=setTimeout(pushCloud,1500)}
@@ -436,10 +440,10 @@ async function attach(u){
   if(cloud.uid===u.uid&&cloud.ref)return;
   try{
     setSync('saving');
-    await loadFS();
-    var ref=firebase.firestore().collection('users').doc(u.uid).collection('bili').doc('main');
-    var snap=await ref.get();
-    var rd=(snap.exists&&snap.data())||{};
+    /* riwayat disimpan di akun pemilik masing-masing: Realtime Database, jalur pribadi biliHist/<uid> */
+    var ref=BK.db.ref('biliHist/'+u.uid);
+    var snap=await ref.once('value');
+    var rd={};try{var sv=snap.val();if(sv&&typeof sv.d==='string')rd=JSON.parse(sv.d)||{}}catch(e){rd={}}
     var th=(Array.isArray(rd.threads)?rd.threads:[]).map(cleanThread).filter(Boolean);
     var legacy=normList(rd.msgs||[]);
     if(!th.length&&legacy.some(function(m){return m.r==='u'}))th=[cleanThread({id:'lama',msgs:legacy})];
@@ -722,6 +726,16 @@ var CSS=`
 .mr.open button:nth-of-type(1){animation-delay:.04s}.mr.open button:nth-of-type(2){animation-delay:.12s}.mr.open button:nth-of-type(3){animation-delay:.20s}.mr.open button:nth-of-type(4){animation-delay:.28s}.mr.open button:nth-of-type(5){animation-delay:.36s}.mr.open button:nth-of-type(6){animation-delay:.44s}
 @keyframes mrItem{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mr.open button{animation:none;opacity:1}.mr:before{animation:none}}
+/* ===== header Bili: judul tidak menabrak tombol speaker ===== */
+.cov .top{gap:7px}
+.cov .top .ib{width:32px;height:32px;flex:none}
+.ti{padding-right:4px}
+.ti b{font-size:20px;gap:5px;min-width:0;overflow:hidden;white-space:nowrap}
+.ti b i{flex:none;font-size:8.5px;padding:3px 5px;margin-left:1px}
+/* tombol saran: bisa ditarik dengan mouse */
+.chips{cursor:grab;-webkit-user-select:none;user-select:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.chips.drag{cursor:grabbing}
+.chips button{flex:none}
 /* ===== batch: tombol keluar akun di dashboard (kiri bawah) ===== */
 .dfo{margin-top:auto;padding:10px 12px 14px;border-top:1px solid rgba(120,160,255,.14)}
 .dout{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,120,140,.45);background:rgba(255,90,120,.1);color:#ffb4c0;font:700 12.5px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;transition:.18s}
@@ -813,7 +827,7 @@ chipsEl.innerHTML=CHIPS.map(function(c,i){return '<button type="button" data-i="
 
 function drawQuota(){
   var left=aiLeftToday();
-  var hl=Math.max(0,AI_PER_HOUR-readHour().length),hx=(left<=0)?(' • aktif lagi besok '+hhmm(nextMidnight())+' WIB'):(hl<=0?(' • aktif lagi jam '+hhmm(readHour()[0]+3600e3)+' WIB'):'');
+  var hl=Math.max(0,AI_PER_HOUR-readHour().length),hx=(left<=0)?(' • aktif lagi besok '+hhmm(nextMidnight())+' '+tzTag()+''):(hl<=0?(' • aktif lagi jam '+hhmm(readHour()[0]+3600e3)+' '+tzTag()+''):'');
   qt.textContent='Sisa jatah Assistant: '+hl+'/'+AI_PER_HOUR+' jam ini, '+left+'/'+AI_PER_DAY+' hari ini'+hx;
   qt.classList.toggle('low',left<=5)}
 function scrollEnd(){msgsEl.scrollTop=msgsEl.scrollHeight}
@@ -1031,10 +1045,33 @@ async function ttsFetch(text,lang,sig){
 /* SATU permintaan Gemini per jawaban: paket gratis Google membatasi TTS sangat kecil (per menit & per hari), jadi jawaban tidak dipecah.
    Teks dipotong di akhir kalimat terakhir yang muat dalam TTS_MAX_CHARS. */
 function ttsChunks(t){
-  t=String(t||'').trim();
-  if(t.length<=TTS_MAX_CHARS)return t?[t]:[];
-  var cut=t.slice(0,TTS_MAX_CHARS),k=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '),cut.lastIndexOf('\n'));
-  return[(k>80?cut.slice(0,k+1):cut).trim()]}
+  t=String(t||'').trim();if(!t)return[];
+  if(t.length>TTS_MAX_CHARS){var cut=t.slice(0,TTS_MAX_CHARS),k=Math.max(cut.lastIndexOf('. '),cut.lastIndexOf('! '),cut.lastIndexOf('? '),cut.lastIndexOf('\n'));t=(k>80?cut.slice(0,k+1):cut).trim()}
+  /* bagian pertama pendek (+-130 huruf) supaya suara cepat mulai; sisanya diambil bersamaan saat bagian pertama diputar */
+  if(t.length<=140)return[t];
+  var c2=t.slice(0,130),jj=Math.max(c2.lastIndexOf('. '),c2.lastIndexOf('! '),c2.lastIndexOf('? '),c2.lastIndexOf(', '));
+  if(jj<45)jj=c2.lastIndexOf(' ');
+  if(jj<45)return[t];
+  return[t.slice(0,jj+1).trim(),t.slice(jj+1).trim()].filter(Boolean)}
+/* memo suara: satu teks = satu permintaan Gemini; dipakai bersama oleh penyiapan latar belakang dan tombol speaker */
+var clipMemo={};
+function memoKey(x,lang){return lang+'|'+x}
+function memoHas(x,lang){var e=clipMemo[memoKey(x,lang)];return !!(e&&Date.now()-e.t<600000)}
+function memoFetch(x,lang){
+  var k=memoKey(x,lang),e=clipMemo[k];if(e&&Date.now()-e.t<600000)return e.p;
+  var ks=Object.keys(clipMemo);if(ks.length>=8){ks.sort(function(a,b){return clipMemo[a].t-clipMemo[b].t});delete clipMemo[ks[0]]}
+  var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},45000);
+  var p=ttsFetch(x,lang,ac.signal).finally(function(){clearTimeout(tm)});
+  clipMemo[k]={p:p,t:Date.now()};
+  p.catch(function(){if(clipMemo[k]&&clipMemo[k].p===p)delete clipMemo[k]});
+  return p}
+function prefetchVoice(m){try{
+  if(!PREFETCH||!V.ok||!V.on||!CLOUD_VOICE||!canAudio||!m||m.r!=='b'||m.s==='e'||m.i==='welcome')return;
+  if(Date.now()<ttsDown||brkOn(LS_TTSOFF))return;
+  var en=isEN(m.t),t=cleanSpeech(m.t,en),q=ttsChunks(t);
+  if(!q.length||!ttsAllowed(q.length))return;
+  var lang=en?'en-US':'id-ID';
+  q.forEach(function(x){memoFetch(x,lang).catch(function(){})})}catch(e){}}
 /* PCM 16-bit -> Float32; otomatis mendeteksi urutan byte (little/big-endian) dan menguatkan suara yang terlalu pelan */
 function pcmDecode(by,be){
   var n=by.length>>1,f=new Float32Array(n),pk=0,rough=0,tot=0,i,v,a,prev=0;
@@ -1074,13 +1111,11 @@ function playUrl(u){return new Promise(function(res){var a=auEl();a.onended=func
 async function cloudSpeak(t,lang,my){
   if(!canAudio)return'fail';
   var q=ttsChunks(t),ac=new AbortController(),started=false,i=0;V.ac=ac;V.err='';vstSet('Menyiapkan suara Gemini\u2026');
-  function get(x){var tm=setTimeout(function(){ac.abort()},45000);return ttsFetch(x,lang,ac.signal).finally(function(){clearTimeout(tm)})}
-  var next=get(q[0]);next.catch(function(){});
+  var ps=q.map(function(x){var pp=memoFetch(x,lang);pp.catch(function(){});return pp});
   try{
     while(i<q.length){
-      var u=await next;
-      if(my!==V.id)return'stop'
-      if(i+1<q.length){next=get(q[i+1]);next.catch(function(){})}
+      var u=await ps[i];
+      if(my!==V.id)return'stop';
       vstSet('\ud83d\udd0a Gemini '+u.dur.toFixed(1)+' dtk \u2022 puncak '+Math.round(u.peak*100)+'%');
       var r=await playClip(u);
       if(my!==V.id)return'stop';
@@ -1090,7 +1125,7 @@ async function cloudSpeak(t,lang,my){
   }catch(e){if(my!==V.id)return'stop';if(!V.err)V.err='jaringan/waktu habis';return started?'done':'fail'}}
 function ttsHint(){try{
   var off=brkGet(LS_TTSOFF),msg;
-  if(off.u>Date.now()&&off.u-Date.now()>3600e3){var ri=resetInfo();msg='Jatah suara Gemini gratis hari ini sudah habis (batas dari Google). Suara aktif lagi '+ri.word+' jam '+ri.wib+' WIB.'}
+  if(off.u>Date.now()&&off.u-Date.now()>3600e3){var ri=resetInfo();msg='Jatah suara Gemini gratis hari ini sudah habis (batas dari Google). Suara aktif lagi '+ri.word+' jam '+ri.wib+' '+tzTag()+'.'}
   else if(off.u>Date.now())msg='Suara Gemini sedang dibatasi sebentar, coba lagi sekitar '+waitTxt(off.u-Date.now())+' lagi.';
   else if(ttsHourN().length>=TTS_PER_HOUR||ttsDayN()>=TTS_PER_DAY)msg='Jatah suara Gemini-mu habis untuk saat ini (maks. '+TTS_PER_HOUR+'/jam, '+TTS_PER_DAY+'/hari).';
   else msg='Suara Gemini belum bisa keluar ('+(V.err||'tanpa respons')+').';
@@ -1131,10 +1166,11 @@ function speak(raw,done){
           if(r2==='fail')ttsHint();else vstLater();
           setSp(false);fin()})})});
     return}
-  if(Date.now()<ttsDown||!ttsAllowed(ttsChunks(t).length)){browserSpeak(t,lang,my,fin);return}
+  var qq=ttsChunks(t),cached=qq.length>0&&qq.every(function(x){return memoHas(x,lang)});
+  if(!cached&&(Date.now()<ttsDown||!ttsAllowed(qq.length))){browserSpeak(t,lang,my,fin);return}
   cloudSpeak(t,lang,my).then(function(r){
     if(my!==V.id)return;
-    if(r==='fail'){ttsDown=Date.now()+45000;ttsHint();browserSpeak(t,lang,my,fin);return}
+    if(r==='fail'){ttsDown=Date.now()+8000;ttsHint();browserSpeak(t,lang,my,fin);return}
     setSp(false);fin()})}
 function unlockVoice(){
   try{var cx=acx();if(cx){if(cx.state==='suspended')cx.resume();var b0=cx.createBuffer(1,1,22050),s0=cx.createBufferSource();s0.buffer=b0;s0.connect(cx.destination);s0.__ok=true;s0.start(0)}}catch(e){}
@@ -1142,7 +1178,7 @@ function unlockVoice(){
   try{if(canAudio){var a=auEl();a.src=SILENT;var pr=a.play();if(pr&&pr.catch)pr.catch(function(){})}}catch(e){}
   if(!V.syn)return;
   try{var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
-function voiceSay(m){if(AUTO_READ&&V.ok&&V.on&&S.open&&!L.on&&m&&m.s!=='e')speak(m.t)}
+function voiceSay(m){prefetchVoice(m);if(AUTO_READ&&V.ok&&V.on&&S.open&&!L.on&&m&&m.s!=='e')speak(m.t)}
 function drawVoice(){
   var b=$(root,'#bVoice'),st=$(root,'#vst');
   if(!V.ok){b.style.display='none';st.textContent='Online';return}
@@ -1158,16 +1194,20 @@ var dict={rec:null,on:false};
 var NOSR='Fitur suara-ke-teks tidak didukung di browser ini 🙏 (Brave & Firefox biasanya memblokirnya). Buka web ini lewat **Chrome**, lalu coba lagi. Mengetik tetap bisa seperti biasa.';
 var RL=lsGet('bili_rl')||'';if(RL!=='id-ID'&&RL!=='en-US')RL='';
 function recLang(){if(RL)return RL;return(document.documentElement.lang||'').toLowerCase().indexOf('en')===0?'en-US':'id-ID'}
-function hhmm(t){try{return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t)).replace(':','.')}catch(e){return''}}
+function hhmm(t){try{return new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t)).replace(':','.')}catch(e){return''}}
+/* singkatan zona waktu pengunjung (WIB / WITA / WIT / GMT+x ...) */
+function tzTag(t){try{var p=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',timeZoneName:'short'}).formatToParts(new Date(t||Date.now()));for(var i=0;i<p.length;i++)if(p[i].type==='timeZoneName')return p[i].value}catch(e){}return''}
+/* waktu setempat pengunjung untuk konteks AI */
+function localNowCtx(){try{var d=new Date(),tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'',x=new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short'}).format(d);return'\nWaktu di lokasi pengunjung sekarang: '+x+' (zona '+tz+'). Kalau menyebut jam atau tanggal, selalu pakai zona waktu pengunjung ini, jangan WIB kecuali zonanya memang WIB.'}catch(e){return''}}
 /* teks status suara: kapan Gemini aktif lagi (jam WIB) / sisa jatah. Angka jatah dihitung per pengunjung di browser ini; batas harian Google (reset tengah malam Pasifik) tercatat saat Google menolak */
 function voiceStatus(){
   if(!CLOUD_VOICE)return'🔈 Suara: bawaan browser (Gemini dimatikan)';
   var off=brkGet(LS_TTSOFF),now=Date.now(),hr=ttsHourN(),dn=ttsDayN(),ri;
   if(off.u>now){
-    if(off.u-now>3600e3){ri=resetInfo();return'🔈 Suara browser (cadangan) • Gemini habis hari ini, aktif lagi '+ri.word+' jam '+ri.wib+' WIB'}
-    return'🔈 Suara browser (cadangan) • Gemini dibatasi sebentar, aktif lagi jam '+hhmm(off.u)+' WIB'}
-  if(hr.length>=TTS_PER_HOUR)return'🔈 Suara browser (cadangan) • jatah Gemini jam ini habis ('+TTS_PER_HOUR+'/'+TTS_PER_HOUR+'), aktif lagi jam '+hhmm(hr[0]+3600e3)+' WIB';
-  if(dn>=TTS_PER_DAY){ri=resetInfo();return'🔈 Suara browser (cadangan) • jatah Gemini hari ini habis ('+TTS_PER_DAY+'/'+TTS_PER_DAY+'), aktif lagi '+ri.word+' jam '+ri.wib+' WIB'}
+    if(off.u-now>3600e3){ri=resetInfo();return'🔈 Suara browser (cadangan) • Gemini habis hari ini, aktif lagi '+ri.word+' jam '+ri.wib+' '+tzTag()+''}
+    return'🔈 Suara browser (cadangan) • Gemini dibatasi sebentar, aktif lagi jam '+hhmm(off.u)+' '+tzTag()+''}
+  if(hr.length>=TTS_PER_HOUR)return'🔈 Suara browser (cadangan) • jatah Gemini jam ini habis ('+TTS_PER_HOUR+'/'+TTS_PER_HOUR+'), aktif lagi jam '+hhmm(hr[0]+3600e3)+' '+tzTag()+'';
+  if(dn>=TTS_PER_DAY){ri=resetInfo();return'🔈 Suara browser (cadangan) • jatah Gemini hari ini habis ('+TTS_PER_DAY+'/'+TTS_PER_DAY+'), aktif lagi '+ri.word+' jam '+ri.wib+' '+tzTag()+''}
   if(V.last==='browser'&&now<ttsDown)return'🔈 Suara browser (cadangan) • Gemini sedang gangguan, dicoba lagi sebentar';
   return'Suara Gemini aktif ✨ • sisa '+(TTS_PER_HOUR-hr.length)+'/'+TTS_PER_HOUR+' jam ini, '+(TTS_PER_DAY-dn)+'/'+TTS_PER_DAY+' hari ini'}
 function drawVo(){try{if(!lvVo)return;var t=voiceStatus();lvVo.textContent=t;lvVo.className='lvo'+(/^Suara Gemini aktif/.test(t)?' ok':'')}catch(e){}}
@@ -1345,6 +1385,15 @@ ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.pre
 ta.addEventListener('keyup',function(e){e.stopPropagation()});
 ta.addEventListener('input',function(){grow();syncCp()});
 chipsEl.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var c=CHIPS[+b.getAttribute('data-i')];if(c)send(c[1])});
+/* tombol saran bisa digeser dengan mouse (tarik) dan roda mouse / touchpad di komputer & laptop */
+(function(){var dn=false,sx=0,sl=0,mv=0;
+  chipsEl.addEventListener('mousedown',function(e){if(e.button!==0)return;dn=true;mv=0;sx=e.clientX;sl=chipsEl.scrollLeft;chipsEl.classList.add('drag')});
+  window.addEventListener('mousemove',function(e){if(!dn)return;var dx=e.clientX-sx;if(Math.abs(dx)>4)mv=1;if(mv){chipsEl.scrollLeft=sl-dx;e.preventDefault()}});
+  window.addEventListener('mouseup',function(){if(!dn)return;dn=false;chipsEl.classList.remove('drag');setTimeout(function(){mv=0},0)});
+  chipsEl.addEventListener('click',function(e){if(mv){e.stopPropagation();e.preventDefault();mv=0}},true);
+  chipsEl.addEventListener('dragstart',function(e){e.preventDefault()});
+  chipsEl.addEventListener('wheel',function(e){if(chipsEl.scrollWidth<=chipsEl.clientWidth)return;var d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d)return;chipsEl.scrollLeft+=d;e.preventDefault()},{passive:false});
+})();
 $(root,'#bVoice').addEventListener('click',function(){
   if(!V.ok)return;
   V.on=!V.on;lsSet(VKEY,V.on?'1':'0');drawVoice();
