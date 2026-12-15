@@ -43,7 +43,7 @@ const limiter = createLimiter({
 /* satu kali panggilan ke Gemini TTS 3.8 (Interactions API). Teks dibacakan apa adanya. */
 async function synthInteractions(model, key, text) {
   const ac = new AbortController();
-  const tm = setTimeout(() => ac.abort(), 12000);
+  const tm = setTimeout(() => ac.abort(), 15000);
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
       method: 'POST',
@@ -97,7 +97,7 @@ async function synthInteractions(model, key, text) {
    variant 1: format lama Developer API (prebuiltVoiceConfig.voiceName, tanpa metadata) */
 async function synthGenerate(model, key, text, variant) {
   const ac = new AbortController();
-  const tm = setTimeout(() => ac.abort(), 12000);
+  const tm = setTimeout(() => ac.abort(), 15000);
   try {
     const part = variant === 0 ? { text, speechMetadata: { style: STYLE } } : { text };
     const voiceConfig = variant === 0 ? { voice: VOICE } : { prebuiltVoiceConfig: { voiceName: VOICE } };
@@ -136,18 +136,25 @@ async function synthGenerate(model, key, text, variant) {
   }
 }
 
-/* urutan percobaan: Interactions -> generateContent (2 format). Berhenti di kuota (429) / gangguan server. */
+/* urutan percobaan: Interactions -> generateContent (2 format). Berhenti di kuota (429) / gangguan server.
+   PERBAIKAN: cara yang terakhir BERHASIL diingat (WIN) dan dicoba PERTAMA pada permintaan berikutnya, sehingga
+   jawaban tidak lagi menunggu 2 cara yang gagal lebih dulu (itu yang membuat suara Gemini tercatat 200 di AI Studio
+   tetapi terlambat dan ditinggalkan browser). Anggaran waktu total dijaga di bawah batas browser (bili.js: 45 dtk). */
+let WIN = -1;
 async function synth(model, key, text, t0) {
   const tries = [
     () => synthInteractions(model, key, text),
     () => synthGenerate(model, key, text, 0),
     () => synthGenerate(model, key, text, 1)
   ];
+  const order = [0, 1, 2];
+  if (WIN > 0) { order.splice(order.indexOf(WIN), 1); order.unshift(WIN); }
+  else if (WIN === 0) { /* Interactions terbukti jalan: tetap pertama */ }
   let out = { status: 502 };
-  for (const run of tries) {
-    if (Date.now() - t0 > 26000) break; /* sisakan waktu di bawah batas fungsi Vercel */
-    out = await run();
-    if (out.data) return out;
+  for (const i of order) {
+    if (Date.now() - t0 > 30000) break; /* sisakan waktu di bawah batas fungsi Vercel */
+    out = await tries[i]();
+    if (out.data) { WIN = i; return out; }
     if (![400, 403, 404, 405, 501, 502].includes(out.status)) break;
   }
   return out;
@@ -188,6 +195,10 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method === 'GET' && req.query && req.query.ping !== undefined) {
+    /* cek cepat tanpa memakai kuota: buka https://aslbworks.vercel.app/api/tts?ping=1 */
+    return res.status(200).json({ ok: true, voice: VOICE, models: MODELS, key: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY), way: WIN });
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!okOrigin) return res.status(403).json({ error: 'origin' });
 
@@ -216,7 +227,7 @@ module.exports = async (req, res) => {
   const t0 = Date.now();
   for (const model of MODELS) {
     const out = await synth(model, key, text, t0);
-    if (out.data) return res.status(200).json({ audio: toPcmBase64(out.data), rate: out.rate || 24000, model });
+    if (out.data) return res.status(200).json({ audio: toPcmBase64(out.data), rate: out.rate || 24000, model, ms: Date.now() - t0 });
     last = out.status;
     lastModel = model;
     lastDetail = out.detail || '';
