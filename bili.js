@@ -25,7 +25,7 @@ var TTS_PER_DAY=25;       /* batas pemakaian suara Gemini per hari (per pengunju
 var AI_ENABLED=true;      /* false = AI Gemini dimatikan total (jawaban cepat tetap jalan) — saklar darurat */
 var AUTO_READ=false;      /* false = jawaban hasil KETIK tidak dibacakan otomatis. Suara hanya di mode suara (tombol gelombang) dan saat ikon speaker di bawah jawaban diketuk */
 var TTS_MAX_CHARS=380;    /* panjang maksimal teks yang dibacakan per jawaban (1 permintaan Gemini). Server membatasi 400 */
-var CLOUD_ONLY=false;     /* false = Gemini selalu dicoba PERTAMA; hanya kalau jatah/gangguan Gemini, dipakai suara pria bawaan browser sebagai cadangan, lalu otomatis kembali ke Gemini begitu jatahnya pulih. true = hanya Gemini */
+var CLOUD_ONLY=true;      /* false = Gemini selalu dicoba PERTAMA; hanya kalau jatah/gangguan Gemini, dipakai suara pria bawaan browser sebagai cadangan, lalu otomatis kembali ke Gemini begitu jatahnya pulih. true = hanya Gemini */
 var CLOUD_VOICE=true;     /* false = suara jawaban pakai suara bawaan browser saja (tanpa Gemini TTS) */
 var LIVE_IDLE_MS=45000;   /* mode suara: kalau pengunjung tidak bicara selama 45 detik, ditutup otomatis + Bili menjelaskan lewat teks */
 var LIVE_MAX_TURNS=6;     /* batas giliran bicara dalam satu sesi mode suara */
@@ -365,6 +365,8 @@ function ttsHourN(){var now=Date.now(),a=[];try{a=JSON.parse(lsGet(LS_TTS)||'[]'
 function ttsDayN(){var o=null;try{o=JSON.parse(lsGet(LS_TTSDAY)||'null')}catch(e){}return(o&&o.d===todayKey())?o.n:0}
 function ttsAllowed(n){n=n||1;if(!CLOUD_VOICE)return false;if(brkOn(LS_TTSOFF))return false;return ttsHourN().length+n<=TTS_PER_HOUR&&ttsDayN()+n<=TTS_PER_DAY}
 function ttsSpend(){var a=ttsHourN();a.push(Date.now());lsSet(LS_TTS,JSON.stringify(a));lsSet(LS_TTSDAY,JSON.stringify({d:todayKey(),n:ttsDayN()+1}));try{drawVo()}catch(e){}}
+/* reset sekali: hitungan jatah & pemutus lama (dari masa suara belum terdengar) dibersihkan supaya Gemini dicoba lagi */
+(function(){try{if(lsGet('bili_tts_fix1')!=='1'){lsSet(LS_TTSOFF,'');lsSet(LS_TTS,'[]');lsSet(LS_TTSDAY,'');lsSet('bili_tts_fix1','1')}}catch(e){}})();
 function ttsTrip(code){var cap=resetInfo().ts,u=brkTrip(LS_TTSOFF,30000,cap);if(/day|daily|harian/i.test(String(code||''))){var o=brkGet(LS_TTSOFF);lsSet(LS_TTSOFF,JSON.stringify({u:cap,n:o.n,t:Date.now()}))}}
 var warmAt=0;
 function warmAI(){if(Date.now()-warmAt<240000)return;warmAt=Date.now();try{fetch(BILI_API,{method:'OPTIONS',mode:'cors',keepalive:true}).catch(function(){})}catch(e){}
@@ -708,6 +710,18 @@ var CSS=`
 .mr button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#eaf1ff;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif}
 .mr button:hover{background:rgba(75,140,255,.2);color:#fff;border:0}
 .mr button.del{color:#ff9aa8}.mr button.del:hover{background:rgba(239,68,68,.2);color:#ffd0d6;border:0}
+/* ===== menu titik tiga: warna sampul Bili, tersusun rapi, muncul satu per satu, bisa digeser ===== */
+.mr{width:184px;padding:8px 6px 6px;border-radius:18px;background:linear-gradient(165deg,#0d2a86 0%,#0a1a5c 55%,#14125e 100%);border:1px solid rgba(138,176,255,.5);box-shadow:0 16px 36px -8px rgba(0,0,0,.75),0 0 22px -6px rgba(95,208,255,.45);max-height:188px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(138,176,255,.5) transparent}
+.mr:before{content:"";display:block;height:2px;margin:0 6px 6px;border-radius:2px;background:linear-gradient(90deg,#5fd0ff,#4b8cff,#7d7dee,#c77dff,#ff7ad9);background-size:200% 100%;animation:mrFlow 6s linear infinite}
+@keyframes mrFlow{to{background-position:-200% 0}}
+.mr::-webkit-scrollbar{width:4px}.mr::-webkit-scrollbar-thumb{background:rgba(138,176,255,.5);border-radius:4px}
+.mr.open{animation:mrIn .22s ease-out}
+.mr button{padding:11px 14px;font-size:13px;letter-spacing:.01em;border-radius:12px}
+.mr button+button{border-top:1px solid rgba(138,176,255,.12)}
+.mr.open button{opacity:0;animation:mrItem .3s ease-out forwards}
+.mr.open button:nth-of-type(1){animation-delay:.04s}.mr.open button:nth-of-type(2){animation-delay:.12s}.mr.open button:nth-of-type(3){animation-delay:.20s}.mr.open button:nth-of-type(4){animation-delay:.28s}.mr.open button:nth-of-type(5){animation-delay:.36s}.mr.open button:nth-of-type(6){animation-delay:.44s}
+@keyframes mrItem{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mr.open button{animation:none;opacity:1}.mr:before{animation:none}}
 /* ===== batch: tombol keluar akun di dashboard (kiri bawah) ===== */
 .dfo{margin-top:auto;padding:10px 12px 14px;border-top:1px solid rgba(120,160,255,.14)}
 .dout{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,120,140,.45);background:rgba(255,90,120,.1);color:#ffb4c0;font:700 12.5px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;transition:.18s}
@@ -895,7 +909,7 @@ function bubble(m,last){
     h+='<button type="button" class="del" data-rm="'+esc(m.i)+'">Hapus</button>';
     h+='</div>'}
   h+='</div>';
-  if(last&&m.r==='b'&&m.s==='f'&&m.i!=='welcome')h+='<div class="mo"><button type="button" data-more="1">🤖 Jelaskan lebih detail</button></div>';
+  if(last&&m.r==='b'&&m.s==='f'&&m.i!=='welcome')h+='<div class="mo"><button type="button" data-more="1">Jelaskan lebih detail</button></div>';
   return h}
 async function regen(id){
   if(S.busy)return;
@@ -918,9 +932,9 @@ function setSync(v){S.sync=v;drawAcc()}
 function drawAcc(){
   if(S.user){
     var st=S.sync==='saving'?'menyimpan…':S.sync==='err'?'belum bisa menyimpan ke akun — chat tetap aman di perangkat ini':'tersimpan ✓';
-    acc.innerHTML='<span>Masuk sebagai <b>'+esc(S.user.email)+'</b><br>Obrolan '+st+'</span>';
+    acc.innerHTML='';acc.style.display='none';
   }else{
-    acc.innerHTML='<span>Chat tersimpan di <b>browser ini</b>. Masuk agar tersimpan di <b>akun Google</b>-mu (aman walau ganti HP).</span><button type="button" id="bIn">Masuk</button>';
+    acc.style.display='';acc.innerHTML='<span>Chat tersimpan di <b>browser ini</b>. Masuk agar tersimpan di <b>akun Google</b>-mu (aman walau ganti HP).</span><button type="button" id="bIn">Masuk</button>';
     var i=$(acc,'#bIn');if(i)i.onclick=openLogin}}
 
 

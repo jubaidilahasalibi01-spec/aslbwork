@@ -7190,9 +7190,9 @@ html body .bdgPill #displayBadge{display:inline-block;white-space:nowrap;will-ch
 @media (prefers-reduced-motion:reduce){html body .bdgPill #displayBadge{animation:none;opacity:1;transform:none}}
 /* kartu Fokus / Lokasi / Status */
 html body #about .grid-cols-3>div{border-radius:20px!important;background:linear-gradient(165deg,rgba(var(--acr),.26),rgba(6,10,30,.62) 72%)!important;border:1.4px solid rgba(var(--acr),.62)!important;box-shadow:0 0 26px -9px rgba(var(--acr),.85),inset 0 1px 0 rgba(255,255,255,.14)!important}
-html body #about .grid-cols-3>div:nth-child(1){--acr:92,116,170}
-html body #about .grid-cols-3>div:nth-child(2){--acr:92,116,170}
-html body #about .grid-cols-3>div:nth-child(3){--acr:92,116,170}
+html body #about .grid-cols-3>div:nth-child(1){--acr:128,184,255}
+html body #about .grid-cols-3>div:nth-child(2){--acr:128,184,255}
+html body #about .grid-cols-3>div:nth-child(3){--acr:128,184,255}
 html body #about .grid-cols-3>div>span.absolute{background:linear-gradient(90deg,transparent,rgb(var(--acr)),transparent)!important;height:2px!important}
 html body #about .grid-cols-3>div>div.w-9,html body #about .grid-cols-3>div>div.sm\:w-12{border-color:rgba(var(--acr),.75)!important;background:rgba(var(--acr),.16)!important;box-shadow:0 0 14px -2px rgba(var(--acr),.7)}
 html body #about .grid-cols-3>div svg *{stroke:rgb(var(--acr))!important}
@@ -7262,7 +7262,7 @@ html body #paAcc [data-out]{display:none!important}
   var box=$('contactBox');if(!box||$('pfProf'))return;
   var row=document.createElement('div');row.id='pfProf';
   row.innerHTML='<button type="button" id="pfAvBtn" aria-label="Ganti foto profil"><span class="pfIn"></span><span class="pfCam">'+CAMERA+'</span></button><div class="pfTx"><b id="pfNm"></b><small id="pfMsg"></small></div><input type="file" id="pfFile" accept="image/*" style="display:none">';
-  var ref=box.querySelector('.waId')||box.querySelector('.waIn');
+  var ref=box.querySelector('.waIn')||box.querySelector('.waId');
   if(ref)box.insertBefore(row,ref);else box.appendChild(row);
   $('pfAvBtn').addEventListener('click',function(){$('pfFile').click()});
   $('pfFile').addEventListener('change',function(){var f=this.files&&this.files[0];this.value='';if(f)take(f)});
@@ -7320,5 +7320,20 @@ div:has(>#displayBadge){overflow:hidden}
 (function(){function f(){try{var b=document.getElementById('displayBadge');if(!b)return;var p=b.previousElementSibling;if(p&&/animate-ping|rounded-full/.test(p.className||'')&&!p.textContent.trim())p.style.display='none'}catch(e){}}
 f();setInterval(f,1500)})();
 </script>
+<style id="pfV5Css">
+/* kartu Fokus / Lokasi / Status: jelas terlihat, biru cerah nyambung dengan sampul */
+html body #about .grid-cols-3>div>div.w-9,html body #about .grid-cols-3>div>div.sm\:w-12{background:linear-gradient(145deg,rgba(24,52,130,.95),rgba(8,16,52,.95))!important;border:1.6px solid rgba(160,205,255,.95)!important;box-shadow:0 0 18px -2px rgba(110,175,255,.9),inset 0 1px 0 rgba(255,255,255,.25)!important}
+html body #about .grid-cols-3>div svg *{stroke:#dcecff!important;stroke-width:1.9!important}
+html body #about .grid-cols-3>div svg circle[r="2.2"],html body #about .grid-cols-3>div svg circle[r="1.2"]{fill:#dcecff!important}
+html body #about .grid-cols-3>div>p:first-of-type{color:#9ccbff!important;filter:none!important;letter-spacing:.14em}
+/* foto profil pengunjung: kecil, rapi, kiri bawah */
+html body #pfProf{margin:2px 12px 4px!important;padding:0!important;border:0!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;gap:8px!important;align-self:flex-start;width:auto!important;justify-content:flex-start!important}
+html body #pfAvBtn{width:28px!important;height:28px!important;border-width:1.5px!important;font-size:11px!important}
+html body #pfAvBtn .pfCam{width:13px!important;height:13px!important;right:-3px!important;bottom:-3px!important;border-width:1px!important}
+html body #pfAvBtn .pfCam svg{width:8px!important;height:8px!important}
+html body #pfProf .pfTx b{display:none!important}
+html body #pfProf .pfTx small{font-size:10px!important;white-space:nowrap}
+html body #pfProf .pfTx u{font-size:10px!important;margin-right:8px!important}
+</style>
 </body>
 </html>
