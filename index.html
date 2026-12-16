@@ -7823,7 +7823,8 @@ setInterval(mv,800);mv()})();
 <style id="ntfProCss">
 #ntfPro{position:fixed;left:50%;top:0;z-index:2147483000;width:min(94vw,380px);transform:translate(-50%,-140%);opacity:0;pointer-events:none;padding-top:env(safe-area-inset-top,0px);transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #ntfPro.on{transform:translate(-50%,10px);opacity:1;pointer-events:auto}
-#ntfPro .nB{display:flex;align-items:center;gap:11px;padding:11px 12px 11px 13px;border-radius:16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,rgba(22,44,110,.94),rgba(8,14,42,.96));border:1.3px solid rgba(138,176,255,.55);box-shadow:0 0 18px rgba(70,140,255,.45),0 14px 30px -12px rgba(0,0,0,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#ntfPro .nB{display:flex;align-items:center;gap:11px;padding:11px 12px 11px 13px;border-radius:16px;cursor:pointer;color:#fff;border:1.5px solid transparent;background:linear-gradient(135deg,#101a45,#080d2a) padding-box,linear-gradient(180deg,#a5a8f6 0%,#6aa5ff 35%,#3b82f6 65%,#797aec 100%) border-box;box-shadow:0 0 18px rgba(90,155,255,.5),0 14px 30px -12px rgba(0,0,0,.7)}
+#ntfPro .nI.lg{background:none;width:40px;height:40px;border-radius:0}#ntfPro .nI.lg img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 5px rgba(80,150,255,.7))}
 #ntfPro .nI{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1f6fe0,#19b8d4)}
 #ntfPro .nI svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #ntfPro .nT{min-width:0;flex:1}
@@ -7854,6 +7855,7 @@ EVS.forEach(function(e){window.addEventListener(e,unlock,true)});
 function build(){if(box)return;box=document.createElement('div');box.id='ntfPro';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
  box.innerHTML='<div class="nB"><span class="nI"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 19a2 2 0 004 0"/></svg></span><span class="nT"><b></b><span></span></span><button type="button" class="nX" aria-label="Tutup">×</button></div>';
  document.body.appendChild(box);
+ try{var lg=window.__logoSrc;if(lg){var ic=box.querySelector('.nI'),im=document.createElement('img');im.alt='';im.src=lg;ic.innerHTML='';ic.appendChild(im);ic.classList.add('lg')}}catch(e){}
  box.querySelector('.nX').addEventListener('click',function(e){e.stopPropagation();hide()});
  box.querySelector('.nB').addEventListener('click',function(){var f=cb;hide();try{if(f)f()}catch(e){}})}
 function hide(){clearTimeout(hideT);if(box)box.classList.remove('on')}
@@ -7907,11 +7909,16 @@ setInterval(function(){try{
 })();
 </script>
 <style id="ntfPushCss">
-#ntfAsk{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147482000;display:none;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:999px;color:#fff;font:600 12px system-ui,sans-serif;background:linear-gradient(135deg,rgba(22,44,110,.95),rgba(8,14,42,.96));border:1.3px solid rgba(138,176,255,.55);box-shadow:0 0 14px rgba(70,140,255,.45)}
-#ntfAsk.on{display:flex}
+#ntfAsk{position:fixed;left:50%;top:0;z-index:2147483100;width:min(94vw,400px);transform:translate(-50%,-140%);display:flex;align-items:center;gap:12px;padding:12px 12px 12px 12px;margin-top:calc(10px + env(safe-area-inset-top,0px));border-radius:18px;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:1.5px solid transparent;background:linear-gradient(135deg,#101a45,#080d2a) padding-box,linear-gradient(180deg,#a5a8f6 0%,#6aa5ff 35%,#3b82f6 65%,#797aec 100%) border-box;box-shadow:0 0 20px rgba(90,155,255,.55),0 16px 34px -12px rgba(0,0,0,.75);transition:transform .5s cubic-bezier(.22,1,.36,1);visibility:hidden}
+#ntfAsk .lg{flex:none;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(80,150,255,.7))}
+#ntfAsk.on{visibility:visible;transform:translate(-50%,0)}
+#ntfAsk .tx{flex:1;min-width:0}
+#ntfAsk .tx b{display:block;font-size:15px;line-height:1.25}
+#ntfAsk .tx span{display:block;font-size:12.5px;line-height:1.35;color:#c9d9f5;margin-top:2px}
 #ntfAsk button{border:0;cursor:pointer;font:inherit;color:#fff}
-#ntfAsk .go{padding:5px 11px;border-radius:999px;background:linear-gradient(90deg,#1f6fe0,#19b8d4)}
-#ntfAsk .no{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.12)}
+#ntfAsk .go{flex:none;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;color:#0b1030;background:linear-gradient(90deg,#8fa9fb,#4a6cf0);box-shadow:0 0 14px rgba(90,140,255,.55)}
+#ntfAsk .no{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.12);font-size:16px;line-height:1}
+@media(prefers-reduced-motion:reduce){#ntfAsk{transition:none}}
 </style>
 <script id="ntfPushJs">
 /* Notifikasi push (FCM) saat web ditutup. Tidak aktif sampai VAPID di bawah diisi. Tidak mengubah data apa pun. */
@@ -7949,8 +7956,8 @@ function showAsk(){
  var t=+ls('ntf_ask_no')||0;if(Date.now()-t<3*864e5)return;
  if(ask)return;ask=document.createElement('div');ask.id='ntfAsk';
  var en=false;try{en=(window.pfLang?pfLang.get():curLang)==='en'}catch(e){}
- ask.innerHTML='<span>🔔 '+(en?'Enable notifications':'Aktifkan notifikasi')+'</span><button class="go" type="button">'+(en?'Enable':'Aktifkan')+'</button><button class="no" type="button" aria-label="Tutup">×</button>';
- document.body.appendChild(ask);ask.classList.add('on');
+ ask.innerHTML='<span class="tx"><b>'+(en?'Enable notifications':'Aktifkan notifikasi')+'</b><span>'+(en?'Get new projects and message replies':'Dapat kabar proyek baru &amp; balasan pesan')+'</span></span><button class="go" type="button">'+(en?'Allow':'Izinkan')+'</button><button class="no" type="button" aria-label="Tutup">×</button>';
+ try{var lg=window.__logoSrc;if(lg){var im=document.createElement('img');im.alt='';im.className='lg';im.src=lg;ask.insertBefore(im,ask.firstChild)}}catch(e){}document.body.appendChild(ask);void ask.offsetWidth;setTimeout(function(){ask.classList.add('on')},60);
  ask.querySelector('.go').onclick=function(){ask.classList.remove('on');Notification.requestPermission().then(function(p){if(p==='granted')register()})};
  ask.querySelector('.no').onclick=function(){ask.classList.remove('on');ls('ntf_ask_no',String(Date.now()))}}
 window.addEventListener('load',function(){setTimeout(function(){register();showAsk()},3500);
@@ -7963,5 +7970,21 @@ window.addEventListener('load',function(){setTimeout(function(){
 },1800)});
 })();
 </script>
+<style id="ntfCompact">
+/* Ukuran ringkas & rapi untuk kartu izin dan banner notifikasi */
+html body #ntfAsk{width:min(92vw,330px)!important;gap:10px!important;padding:8px 9px 8px 10px!important;margin-top:calc(8px + env(safe-area-inset-top,0px))!important;border-radius:14px!important;border-width:1px!important}
+html body #ntfAsk .lg{width:32px!important;height:32px!important}
+html body #ntfAsk .tx b{font-size:13px!important;font-weight:600!important}
+html body #ntfAsk .tx span{font-size:11px!important;line-height:1.3!important;margin-top:1px!important}
+html body #ntfAsk .go{padding:7px 13px!important;font-size:12.5px!important}
+html body #ntfAsk .no{width:22px!important;height:22px!important;font-size:14px!important}
+html body #ntfPro{width:min(92vw,330px)!important}
+html body #ntfPro.on{transform:translate(-50%,8px)!important}
+html body #ntfPro .nB{gap:9px!important;padding:8px 9px 8px 10px!important;border-radius:14px!important;border-width:1px!important}
+html body #ntfPro .nI,html body #ntfPro .nI.lg{width:32px!important;height:32px!important}
+html body #ntfPro .nT b{font-size:12.5px!important;font-weight:600!important}
+html body #ntfPro .nT span{font-size:11px!important;line-height:1.3!important;margin-top:1px!important}
+html body #ntfPro .nX{width:22px!important;height:22px!important;font-size:14px!important}
+</style>
 </body>
 </html>
