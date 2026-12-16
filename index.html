@@ -7820,5 +7820,148 @@ html body #gcInfo #gcCnt{margin-left:auto!important}
 var t=0;try{new MutationObserver(function(){clearTimeout(t);t=setTimeout(mv,50)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 setInterval(mv,800);mv()})();
 </script>
+<style id="ntfProCss">
+#ntfPro{position:fixed;left:50%;top:0;z-index:2147483000;width:min(94vw,380px);transform:translate(-50%,-140%);opacity:0;pointer-events:none;padding-top:env(safe-area-inset-top,0px);transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#ntfPro.on{transform:translate(-50%,10px);opacity:1;pointer-events:auto}
+#ntfPro .nB{display:flex;align-items:center;gap:11px;padding:11px 12px 11px 13px;border-radius:16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,rgba(22,44,110,.94),rgba(8,14,42,.96));border:1.3px solid rgba(138,176,255,.55);box-shadow:0 0 18px rgba(70,140,255,.45),0 14px 30px -12px rgba(0,0,0,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#ntfPro .nI{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1f6fe0,#19b8d4)}
+#ntfPro .nI svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ntfPro .nT{min-width:0;flex:1}
+#ntfPro .nT b{display:block;font-size:13px;line-height:1.25}
+#ntfPro .nT span{display:block;font-size:11.5px;line-height:1.35;color:#c9d9f5;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#ntfPro .nX{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#dbe7ff;font-size:15px;line-height:1;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#ntfPro{transition:opacity .2s}}
+</style>
+<script id="ntfProJs">
+/* Notifikasi: banner di atas layar + getar (HP) / suara halus (desktop). Tidak mengubah data apa pun. */
+(function(){
+if(window.__ntfPro)return;window.__ntfPro=1;
+var MOB=false;try{MOB=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')||(matchMedia('(pointer:coarse)').matches&&innerWidth<1024)}catch(e){}
+var ctx=null,hideT=0,box=null,cb=null;
+function isEn(){try{return (window.pfLang?pfLang.get():(typeof curLang!=='undefined'?curLang:'id'))==='en'}catch(e){return false}}
+function T(a,b){return isEn()?b:a}
+function ac(){try{if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume()}catch(e){}return ctx}
+/* suara: dua nada lembut naik (profesional, singkat). Node ditandai __ok agar tidak dibungkam blok sfxSwap. */
+function ding(){try{var a=ac();if(!a)return;var go=function(){var t=a.currentTime,m=a.createGain();m.gain.value=.11;var lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;m.connect(lp);lp.connect(a.destination);
+ [[784,0],[1174.7,.13]].forEach(function(n){[[1,1,.7],[2,.18,.4]].forEach(function(p){var o=a.createOscillator(),g=a.createGain(),s=t+n[1];o.__ok=1;o.type='sine';o.frequency.value=n[0]*p[0];g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(p[1],s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+p[2]);o.connect(g);g.connect(m);o.start(s);o.stop(s+p[2]+.05)})})};
+ if(a.state==='running')go();else a.resume().then(function(){if(a.state==='running')go()}).catch(function(){})}catch(e){}}
+function buzz(){try{if(navigator.vibrate)return navigator.vibrate([140,70,140])}catch(e){}return false}
+function alertFx(soundOnly){
+ if(MOB){if(soundOnly)return;if(!buzz())ding()}else ding()}
+var EVS=['click','touchend','keydown','pointerup'];
+function unlock(){ac();EVS.forEach(function(e){window.removeEventListener(e,unlock,true)})}
+EVS.forEach(function(e){window.addEventListener(e,unlock,true)});
+function build(){if(box)return;box=document.createElement('div');box.id='ntfPro';box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+ box.innerHTML='<div class="nB"><span class="nI"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 19a2 2 0 004 0"/></svg></span><span class="nT"><b></b><span></span></span><button type="button" class="nX" aria-label="Tutup">×</button></div>';
+ document.body.appendChild(box);
+ box.querySelector('.nX').addEventListener('click',function(e){e.stopPropagation();hide()});
+ box.querySelector('.nB').addEventListener('click',function(){var f=cb;hide();try{if(f)f()}catch(e){}})}
+function hide(){clearTimeout(hideT);if(box)box.classList.remove('on')}
+function show(title,body,onClick,opt){try{build();box.querySelector('b').textContent=title;box.querySelector('.nT>span').textContent=body;cb=onClick||null;
+ box.classList.remove('on');void box.offsetWidth;box.classList.add('on');clearTimeout(hideT);hideT=setTimeout(hide,8000);
+ alertFx();
+ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){try{new Notification(title,{body:body})}catch(e){}}}catch(e){}}
+window.ntfPro={show:show,ding:ding,buzz:buzz};
+
+var M=null;try{M=(typeof MODE!=='undefined')?MODE:null}catch(e){}
+
+/* ===== ADMIN: tambah suara yang benar-benar berbunyi saat pesan pengunjung masuk (toast & notifikasi lama tetap) ===== */
+if(M==='admin'){
+ window.addEventListener('load',function(){setTimeout(function(){try{
+  if(typeof notifyMsg==='function'&&!notifyMsg.__w){var o=notifyMsg;notifyMsg=function(){var r=o.apply(this,arguments);try{if(!MOB)ding()}catch(e){}return r};notifyMsg.__w=1}}catch(e){}},1500)});
+ return}
+
+/* ===== PUBLIK ===== */
+if(M!=='public')return;
+function gotoChat(){try{if(typeof showView==='function')showView('contact');var c=document.getElementById('contact');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+function gotoProj(){try{var a=document.querySelector('a[href="#projects"]');if(a){a.click();return}var p=document.getElementById('projects')||document.getElementById('displayProjectsGrid');if(p&&p.scrollIntoView)p.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+
+/* 1) Proyek baru: bandingkan daftar judul proyek dengan yang terakhir dilihat pengunjung ini */
+var SK='ntf_proj_seen',booted=false;
+function titles(p){var o=[];try{(p&&p.projects||[]).forEach(function(x){var t=x&&(x.t||x.title||x.name);if(t)o.push(String(t).slice(0,120))})}catch(e){}return o}
+function onProfile(p){try{
+ var now=titles(p);if(!now.length)return;
+ var seen=null;try{seen=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
+ if(!seen||!Array.isArray(seen)){try{localStorage.setItem(SK,JSON.stringify(now.slice(0,300)))}catch(e){}booted=true;return}
+ var fresh=now.filter(function(t){return seen.indexOf(t)<0});
+ var merged=seen.concat(fresh).slice(-300);try{localStorage.setItem(SK,JSON.stringify(merged))}catch(e){}
+ if(fresh.length){
+  var one=fresh.length===1;
+  show(T('Proyek baru ditambahkan','New project added'),
+   one?T('Pemilik web menambahkan proyek baru: '+fresh[0]+'. Lihat yuk, kalau tertarik bisa langsung beli.','The owner just added a new project: '+fresh[0]+'. Take a look, and buy if you are interested.')
+      :T('Pemilik web menambahkan '+fresh.length+' proyek baru. Lihat yuk, kalau tertarik bisa langsung beli.','The owner added '+fresh.length+' new projects. Take a look, and buy if you are interested.'),gotoProj)}
+ booted=true}catch(e){}}
+var tr=0,iv=setInterval(function(){tr++;try{
+ if(typeof BK!=='undefined'&&BK.live&&BK.db){clearInterval(iv);BK.db.ref(BK.T+'profile').on('value',function(s){onProfile(s.val())},function(){})}
+ else if(tr>80)clearInterval(iv)}catch(e){if(tr>80)clearInterval(iv)}},300);
+
+/* 2) Balasan pemilik: banner saat angka pesan baru (badge) bertambah */
+var last=null,t0=Date.now(),said=false;
+setInterval(function(){try{
+ var b=document.querySelector('.ntfB'),n=b&&b.style.display!=='none'?(parseInt(b.textContent,10)||0):0;
+ if(last===null){last=n;if(Date.now()-t0>3000)last=n;return}
+ var grace=Date.now()-t0<4500;
+ if(n>last&&!grace)show(T('Pesan baru','New message'),T('Anda mendapat balasan dari pemilik web. Ketuk untuk membaca.','You have a new reply from the owner. Tap to read.'),gotoChat);
+ else if(n>0&&!said&&!grace&&last===n&&Date.now()-t0<9000){said=true;show(T('Pesan baru','New message'),T('Ada '+n+' pesan belum dibaca dari pemilik web.',n+' unread message(s) from the owner.'),gotoChat)}
+ last=n}catch(e){}},1000);
+})();
+</script>
+<style id="ntfPushCss">
+#ntfAsk{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147482000;display:none;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:999px;color:#fff;font:600 12px system-ui,sans-serif;background:linear-gradient(135deg,rgba(22,44,110,.95),rgba(8,14,42,.96));border:1.3px solid rgba(138,176,255,.55);box-shadow:0 0 14px rgba(70,140,255,.45)}
+#ntfAsk.on{display:flex}
+#ntfAsk button{border:0;cursor:pointer;font:inherit;color:#fff}
+#ntfAsk .go{padding:5px 11px;border-radius:999px;background:linear-gradient(90deg,#1f6fe0,#19b8d4)}
+#ntfAsk .no{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.12)}
+</style>
+<script id="ntfPushJs">
+/* Notifikasi push (FCM) saat web ditutup. Tidak aktif sampai VAPID di bawah diisi. Tidak mengubah data apa pun. */
+(function(){
+if(window.__ntfPush)return;window.__ntfPush=1;
+var PUSH_API='https://aslbwork.vercel.app/api/push';   /* alamat proyek Vercel tempat api/push.js dipasang */
+var VAPID='BBGR5-QHDi0zIz9zbAfCDXnjBGTakex6JWAWZAkV8x7dWp28uzd7DJ7oUt23zdLovTwyi3sfijME4Sz5kWY8SV0';                                          /* isi di sini: Web Push certificate (Public key) dari Firebase Console */
+if(!VAPID)return;
+var M=null;try{M=MODE}catch(e){}if(M!=='admin'&&M!=='public')return;
+var FB='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';
+function ok(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+if(!ok())return;
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function load(src){return new Promise(function(a,b){var s=document.createElement('script');s.src=src;s.onload=a;s.onerror=b;document.head.appendChild(s)})}
+async function idTok(){try{var u=BK&&BK.auth&&BK.auth.currentUser;return u?await u.getIdToken():''}catch(e){return ''}}
+async function post(o){try{var r=await fetch(PUSH_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});return r.ok}catch(e){return false}}
+var busy=false;
+async function register(){
+ if(busy||Notification.permission!=='granted')return;busy=true;
+ try{
+  if(!window.firebase||!firebase.apps||!firebase.apps.length)return;
+  if(!firebase.messaging)await load(FB);
+  var reg=await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+  await navigator.serviceWorker.ready;
+  var token=await firebase.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});if(!token)return;
+  var tk=await idTok(),sig=token.slice(-16)+'|'+(tk?'u':'a')+'|'+M;
+  if(ls('ntf_reg')===sig)return;
+  if(M==='admin'&&!tk)return;                       /* pemilik harus login dulu */
+  if(await post({a:'register',token:token,role:M==='admin'?'owner':'visitor',idToken:tk}))ls('ntf_reg',sig)
+ }catch(e){}finally{busy=false}}
+/* tombol minta izin (butuh ketukan pengguna) */
+var ask=null;
+function showAsk(){
+ if(Notification.permission!=='default')return;
+ var t=+ls('ntf_ask_no')||0;if(Date.now()-t<3*864e5)return;
+ if(ask)return;ask=document.createElement('div');ask.id='ntfAsk';
+ var en=false;try{en=(window.pfLang?pfLang.get():curLang)==='en'}catch(e){}
+ ask.innerHTML='<span>🔔 '+(en?'Enable notifications':'Aktifkan notifikasi')+'</span><button class="go" type="button">'+(en?'Enable':'Aktifkan')+'</button><button class="no" type="button" aria-label="Tutup">×</button>';
+ document.body.appendChild(ask);ask.classList.add('on');
+ ask.querySelector('.go').onclick=function(){ask.classList.remove('on');Notification.requestPermission().then(function(p){if(p==='granted')register()})};
+ ask.querySelector('.no').onclick=function(){ask.classList.remove('on');ls('ntf_ask_no',String(Date.now()))}}
+window.addEventListener('load',function(){setTimeout(function(){register();showAsk()},3500);
+ try{if(BK&&BK.auth)BK.auth.onAuthStateChanged(function(){setTimeout(register,800)})}catch(e){}});
+/* pemicu: setelah pesan / proyek berhasil tersimpan, minta server mengirim notifikasi */
+async function trig(o){try{var tk=await idTok();if(!tk)return;o.a='notify';o.idToken=tk;post(o)}catch(e){}}
+window.addEventListener('load',function(){setTimeout(function(){
+ try{if(typeof bkSend==='function'&&!bkSend.__p){var ob=bkSend;bkSend=async function(uid,name,text,from){var r=await ob.apply(this,arguments);try{if(BK.live&&!BK.T){if(from==='owner')trig({kind:'reply',uid:uid});else trig({kind:'msg'})}}catch(e){}return r};bkSend.__p=1}}catch(e){}
+ try{if(M==='admin'&&typeof bkSaveProfile==='function'&&!bkSaveProfile.__p){var os=bkSaveProfile,tm=0;bkSaveProfile=function(){var r=os.apply(this,arguments);Promise.resolve(r).then(function(){clearTimeout(tm);tm=setTimeout(function(){try{if(BK.live&&!BK.T)trig({kind:'project'})}catch(e){}},2500)}).catch(function(){});return r};bkSaveProfile.__p=1}}catch(e){}
+},1800)});
+})();
+</script>
 </body>
 </html>
